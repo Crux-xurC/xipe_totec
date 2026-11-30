@@ -251,4 +251,4 @@ out.
 | The true hang (where even the inner timeout fails) is not checked on a real machine | to be decided | — |
 | embody's E-B (OCaml's `compare` reads `changed`), E-D (OCaml's `sanitized`) | not started | same |
 | Putting Haskell's syntax error text into the marker; `compare`'s tolerance and `eval.max_per_pass` as settings; the doctest freshness rule | not decided | — |
-| Splitting files and making layers; a version without Nix | to come | — |
+| Splitting files and making layers | to come (a version without Nix is out: [xipe_totec_without_nix](https://github.com/Crux-xurC/xipe_totec_without_nix)) | — |
