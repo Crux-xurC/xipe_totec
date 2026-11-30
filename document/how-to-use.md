@@ -343,14 +343,19 @@ How values are written ([D-cli-values](verification/lib-command_line.exs.md#d-cl
 | `[]` | an empty list (`args` of a function without arguments) |
 | `[10]` | a one-element list |
 | `[1,2]` or `1,2` | a two-element list |
+| `no I/O\, no randomness` | one string with a comma in it |
 | anything else | one string |
+
+A comma that is part of the text, not a separator, is written `\,` (escaped): `reason=no I/O\, no randomness` is the one string
+`no I/O, no randomness`, where a bare comma would have made it the list `["no I/O", " no randomness"]`. `\,` works inside `[...]` too
+(`[a\,b]` is the one element `a,b`). In a terminal, quote the value (`'reason=no I/O\, no randomness'`) so the shell keeps the backslash.
 
 Watch out:
 
 - `$<n>.<key>` is replaced only when it is the whole value, or written as `⟦$<n>.<key>⟧` (it becomes `⟦<id>⟧`). `'args=[$0.id + 1]'` is not
   replaced
-- List elements are split at commas only, so a list such as `[1,2,3]` cannot be passed **as one argument** on one line — use
-  `dialogue do` (§5.2), which takes a list one element a line
+- A nested list as **one argument** (an Elixir list like `[1,2,3]` passed as a single argument) still cannot be written on one line (the
+  escape is for a comma inside a string, not for nesting) — use `dialogue do` (§5.2), which takes a list one element a line
 - Wrap values containing `$`, `⟦⟧` or `[]` in single quotes
 - A `call_ids` that is written but empty (a `$n.…` into a failed command) is refused, nothing evaluated; leaving `call_ids` out means every row
 

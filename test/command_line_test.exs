@@ -32,6 +32,23 @@ defmodule CommandLineTest do
     test "an unclosed bracket is not a list" do
       assert CommandLine.parse_value("[10") == "[10"
     end
+
+    test "an escaped comma (\\,) is part of the string, not a separator" do
+      assert CommandLine.parse_value("no I/O\\, no randomness") == "no I/O, no randomness"
+    end
+
+    test "unescaped commas still split; escaped ones stay in their element" do
+      assert CommandLine.parse_value("a\\,b,c") == ["a,b", "c"]
+    end
+
+    test "an escaped comma inside [...] stays in its element" do
+      assert CommandLine.parse_value("[a\\,b]") == ["a,b"]
+      assert CommandLine.parse_value("[a\\,b,c]") == ["a,b", "c"]
+    end
+
+    test "a backslash before anything but a comma is left as it is" do
+      assert CommandLine.parse_value("a\\b") == "a\\b"
+    end
   end
 
   describe "parse/1" do

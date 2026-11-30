@@ -18,8 +18,12 @@ defmodule XipeTotec.CommandLine do
     * anything else containing a comma -- a list (`args=1,2`)
     * anything else -- the plain string
 
-  Not a general type system: an element that itself needs a literal comma
-  (e.g. an Elixir list literal as one argument, `[1,2]`) cannot be written.
+  A comma that is part of the text, not a separator, is written `\,`
+  (escaped). So a string with a comma in it -- a sentence, a reason -- can
+  be written: `reason=no I/O\, no randomness` is the one string
+  `"no I/O, no randomness"`, where a bare comma would have split it into a
+  list. `\,` works inside `[...]` too (`[a\,b]` is the one element `a,b`).
+  A backslash before anything but a comma is left as it is.
   """
 
   @type command :: %{String.t() => term()}
@@ -47,14 +51,28 @@ defmodule XipeTotec.CommandLine do
   def parse_value("[" <> rest = v) do
     case String.split_at(rest, -1) do
       {"", "]"} -> []
-      {inner, "]"} -> String.split(inner, ",")
-      _ -> split_commas(v)
+      {inner, "]"} -> split_escaped(inner)
+      _ -> plain(v)
     end
   end
 
-  def parse_value(v), do: split_commas(v)
+  def parse_value(v), do: plain(v)
 
-  defp split_commas(v), do: if(String.contains?(v, ","), do: String.split(v, ","), else: v)
+  # A string when no comma separates it (a lone `\,` is one such string), a
+  # list when an unescaped comma does.
+  defp plain(v) do
+    case split_escaped(v) do
+      [one] -> one
+      many -> many
+    end
+  end
+
+  # Split on unescaped commas; `\,` becomes a literal comma in its element.
+  defp split_escaped(s), do: split_escaped(String.graphemes(s), "", [])
+  defp split_escaped(["\\", "," | rest], cur, acc), do: split_escaped(rest, cur <> ",", acc)
+  defp split_escaped(["," | rest], cur, acc), do: split_escaped(rest, "", [cur | acc])
+  defp split_escaped([c | rest], cur, acc), do: split_escaped(rest, cur <> c, acc)
+  defp split_escaped([], cur, acc), do: Enum.reverse([cur | acc])
 
   defp parse_command_group([method | kvs]), do: %{"method" => method, "params" => Map.new(kvs, &parse_kv/1)}
 
