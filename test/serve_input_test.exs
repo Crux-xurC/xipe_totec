@@ -138,6 +138,7 @@ defmodule ServeInputTest do
     {reply, _state} = input(state, "choice project /x")
     assert %{"error" => %{"code" => "input_error", "message" => message}} = reply
     assert message =~ "a terminal command, run as xipe choice project"
+    assert message =~ "start xipe again"
 
     {reply, _state} = input(state, "row/add 'unclosed")
     assert %{"error" => %{"code" => "input_error"}} = reply

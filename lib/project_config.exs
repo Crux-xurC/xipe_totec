@@ -29,7 +29,9 @@ defmodule XipeTotec.ProjectConfig do
       list of words (default `[]`: none): the REPL is started as
       `wrap ++ the REPL's argv`, e.g. `["citl", "run", "myapp", "--"]` to
       start it inside forbidden's wall with Citlalpol behind its door
-      (D-eval-wrap). Written as JSON text: `xipe config eval.wrap '[...]'`
+      (D-eval-wrap). Written as JSON text, as one `key=value`: `xipe config
+      eval.wrap='[...]'` (not `eval.wrap '[...]'` -- a bare word with no `=`
+      is read as the project `<dir>`)
 
   A changed `eval.*` applies from the next pass: `Runner` reads the
   settings when a pass starts.

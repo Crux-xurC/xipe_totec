@@ -180,6 +180,16 @@ defmodule XipeTotec.Input do
 
   defp quote_word(w), do: if(w == "" or String.match?(w, ~r/\s/), do: "'#{w}'", else: w)
 
+  # `choice project` especially: a running session serves the project it
+  # was started on, so the terminal command alone does not switch it --
+  # `xipe start` must be launched again. Said here because this message is
+  # the only place a window user is told.
+  defp cli_only("choice project"),
+    do:
+      {:error,
+       "choice project is a terminal command, run as xipe choice project (not available in the dialogue window). " <>
+         "A session serves the project `xipe start` was launched on; to change it, run `xipe choice project <path>` in a terminal, then start xipe again."}
+
   defp cli_only(name), do: {:error, "#{name} is a terminal command, run as xipe #{name} (not available in the dialogue window)"}
 
   @doc """
