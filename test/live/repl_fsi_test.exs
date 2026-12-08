@@ -54,7 +54,7 @@ defmodule ReplLiveFsiTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: node_id, args: args})
       end)
 
-    {launch_opts, cleanup} = FSharp.launch_opts(dir, "dotnet", @files)
+    {launch_opts, cleanup, _kept} = FSharp.launch_opts(dir, "dotnet", @files)
 
     try do
       {:ok, book, results} =

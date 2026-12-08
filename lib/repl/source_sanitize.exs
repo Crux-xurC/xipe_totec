@@ -1,3 +1,4 @@
+Code.require_file("temp_root.exs", __DIR__)
 defmodule XipeTotec.Repl.SourceSanitize do
   @moduledoc """
   Loads a scripts-mode project's files without running their top-level
@@ -45,7 +46,7 @@ defmodule XipeTotec.Repl.SourceSanitize do
     # the temp dir exists, so a raise here leaves nothing behind
     for source_path <- sources, do: Code.string_to_quoted!(File.read!(source_path), file: source_path)
 
-    tmp_dir = Path.join(System.tmp_dir!(), "xipe_totec_eval_#{:erlang.unique_integer([:positive])}")
+    tmp_dir = Path.join(XipeTotec.Repl.TempRoot.dir(), "xipe_totec_eval_#{:erlang.unique_integer([:positive])}")
     File.mkdir_p!(tmp_dir)
 
     paths =

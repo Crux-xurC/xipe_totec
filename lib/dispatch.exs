@@ -13,6 +13,7 @@ Code.require_file("project_registry.exs", __DIR__)
 Code.require_file("project_env.exs", __DIR__)
 Code.require_file("scanner/elixir.exs", __DIR__)
 Code.require_file("repl/language.exs", __DIR__)
+Code.require_file("records.exs", __DIR__)
 
 defmodule XipeTotec.Dispatch do
   @moduledoc """
@@ -408,6 +409,27 @@ defmodule XipeTotec.Dispatch do
 
   def handle(book, "config/set", _params, _ctx),
     do: {:error, book, invalid_params("config/set needs key (string) and value (string)")}
+
+  # D-eval-record: the records recorded passes left (with their kept
+  # directories and the marked processes still running), and taking them
+  # away. Not the Book's: every project's records, in Records.dir/0
+  # (ctx :records_dir in tests).
+  def handle(book, "record/list", _params, ctx) do
+    {:ok, book, %{"dir" => records_dir(ctx), "records" => XipeTotec.Records.list(records_dir(ctx))}}
+  end
+
+  def handle(book, "record/discard", params, ctx) do
+    case {params["ids"], params["all"]} do
+      {ids, _} when is_list(ids) and ids != [] ->
+        {:ok, book, %{"discarded" => XipeTotec.Records.discard(Enum.map(ids, &to_string/1), records_dir(ctx))}}
+
+      {_, all} when all in [true, "true"] ->
+        {:ok, book, %{"discarded" => XipeTotec.Records.discard(:all, records_dir(ctx))}}
+
+      _ ->
+        {:error, book, invalid_params("record/discard needs ids (record ids, as record/list gives them) or all=true")}
+    end
+  end
 
   # The tables `search` reads (XipeTotec.Tables): each one's name, the flag
   # that names it in a search turn, its columns, and the ones that can be
@@ -840,4 +862,6 @@ defmodule XipeTotec.Dispatch do
   defp check_origin(origin) when origin in ["manual", "agent"], do: :ok
   defp check_origin(_), do: {:error, invalid_params("row/add: origin is manual or agent")}
 
+
+  defp records_dir(ctx), do: Map.get(ctx, :records_dir) || XipeTotec.Records.dir()
 end

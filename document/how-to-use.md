@@ -229,7 +229,7 @@ Without `<dir>`, the target is the project of the running `xipe start` session i
 | `xipe table generate [<path>]` | make the file → language table (the surface table) again; type it after adding files |
 | `xipe scan [<dir>]` | read the source, update cards and links |
 | `xipe show [<dir>]` | list sheets, cards, links and calc rows |
-| `xipe eval [<dir>] [id...] [--mix] [--include-writes]` | evaluate calc rows (no ids: all) |
+| `xipe eval [<dir>] [id...] [--mix] [--include-writes] [--record]` | evaluate calc rows (no ids: all); `--record` keeps a disposable record of each pass ([D-eval-record](verification/lib-repl-sender_record.exs.md#d-eval-record)) |
 | `xipe do [--dir <dir>] <method> [key=value...] [-- <method> ...]` | run methods in a list (§3.2) |
 | `xipe dialogue depends [<dir>] <call_id>` | evaluate a dependency chain by dialogue (§5) |
 | `xipe search [<turn>]`, `xipe dialogue do`, `xipe dialogue rewrite`, `xipe dialogue update` | the dialogues of §5.1–5.4 |
@@ -254,7 +254,9 @@ If any command of a list fails, the exit code is 1.
 | `row/set-result` | `id` `result` | write a result by hand, without evaluating (as a literal of the target language) |
 | `row/set-prev` | `id` `prev` | write the previous value (what the next evaluation compares with = the expected value) by hand, without evaluating; the next evaluation replaces it again |
 | `row/set-args` | `id` `args` | change only a row's arguments (checked as `row/add`). **Does not evaluate** — the value stays the old arguments', so `eval` afterwards |
-| `eval` | `call_ids` (none: all) `include_writes=true` | evaluate |
+| `eval` | `call_ids` (none: all) `include_writes=true` `record=true` | evaluate |
+| `record/list` | — | the evaluation records recorded passes left, with their deaths, kept directories, processes still running |
+| `record/discard` | `ids=[…]` or `all=true` | take records away with what they left |
 | `card/get` / `card/search` | an address (below) | take out a card (the function + its calc rows + links) |
 | `card/list` | — | every function (card) whole (`cards`). Each has `id`, `label`, `module`, `name`, `anykey`, `effect`, `visibility`, `path` (from the project's root), `line` (where the definition starts, 1-based), `rows` (the number of calc rows). In file order (`path`, `line`); functions without calc rows are in too. Narrowing and sorting are the receiver's |
 | `cell/resolve` | `ref` (as `⟦id⟧`) | that row's current value, repr, state |

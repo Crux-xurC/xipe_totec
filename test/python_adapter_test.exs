@@ -70,7 +70,7 @@ defmodule PythonAdapterTest do
     end
 
     test "launch_opts: python3 without a .venv, an init file removed by the cleanup" do
-      {opts, cleanup} = Python.launch_opts(@fixture_dir, nil, @files)
+      {opts, cleanup, _kept} = Python.launch_opts(@fixture_dir, nil, @files)
       assert opts[:argv] == ["python3"]
       assert File.read!(opts[:init]) =~ ~s|"geo.units": "#{Path.join(@fixture_dir, "src/geo/units.py")}"|
       cleanup.()

@@ -60,11 +60,13 @@ defmodule XipeTotec.Repl.Language do
   How to boot this language's REPL for the project at `root`, whose
   surface table names `build_tool` for this language (`nil` when none was
   detected) and `files` (paths relative to `root`) as this language's
-  source files, Mix's own files left out (`Project.sheets_in/2`). Returns `{launch_opts, cleanup}`: `launch_opts` go to the
-  adapter's `launch` module, and `cleanup` (0-arity) runs once the pass is
-  over (e.g. removing a temp dir the boot needed).
+  source files, Mix's own files left out (`Project.sheets_in/2`). Returns `{launch_opts, cleanup}` or
+  `{launch_opts, cleanup, paths}`: `launch_opts` go to the adapter's `launch` module, and `cleanup` (0-arity) runs once
+  the pass is over (e.g. removing a temp dir the boot needed). `paths` are what `cleanup` removes: a recorded pass
+  (D-eval-record) keeps them instead, for the record's `launch` to be started again, and names them in the record.
   """
-  @callback launch_opts(root :: String.t(), build_tool :: String.t() | nil, files :: [String.t()]) :: {keyword(), (-> any())}
+  @callback launch_opts(root :: String.t(), build_tool :: String.t() | nil, files :: [String.t()]) ::
+              {keyword(), (-> any())} | {keyword(), (-> any()), [String.t()]}
 
   @optional_callbacks repl: 0, adapter: 0, launch_opts: 3
 

@@ -1,3 +1,4 @@
+Code.require_file("../temp_root.exs", __DIR__)
 Code.require_file("../language.exs", __DIR__)
 Code.require_file("../scala/launch.exs", __DIR__)
 Code.require_file("../scala/eval_template.exs", __DIR__)
@@ -64,7 +65,7 @@ defmodule XipeTotec.Repl.Language.Scala do
   @impl true
   def launch_opts(root, build_tool, files) do
     root = Path.expand(root)
-    dir = Path.join(System.tmp_dir!(), "xipe_totec_scala_#{System.unique_integer([:positive])}")
+    dir = Path.join(XipeTotec.Repl.TempRoot.dir(), "xipe_totec_scala_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     log = Path.join(dir, "build.log")
     script = Path.join(dir, "start.sh")
@@ -73,7 +74,7 @@ defmodule XipeTotec.Repl.Language.Scala do
 
     File.write!(script, Launch.start_script(root: root, dir: dir, log: log, tool: build_tool(build_tool), refusal: refusal))
 
-    {[script: script, root: root, log: log, scripts: scripts, scripts_dir: Path.join(dir, "sc")], fn -> File.rm_rf!(dir) end}
+    {[script: script, root: root, log: log, scripts: scripts, scripts_dir: Path.join(dir, "sc")], fn -> File.rm_rf!(dir) end, [dir]}
   end
 
   @doc "Why sbt must not be started on the build at `root`, or `nil` (`Repl.Scala.BuildTool.Sbt.server/1`)."

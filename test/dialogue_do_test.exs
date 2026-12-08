@@ -192,7 +192,7 @@ defmodule DialogueDoTest do
       assert Methods.get("card/get").args == "module= name= arity= file= row="
       assert Methods.get("graph/export").args == "address=<address> format=mermaid|dot|json|doctest [depth=N]"
       assert Methods.get("row/check").args == "[on=error,changed,unevaluated] [call_ids=[...]]"
-      assert Methods.get("eval").args == "[call_ids=[...]] [include_writes=true]"
+      assert Methods.get("eval").args == "[call_ids=[...]] [include_writes=true] [record=true]"
       assert Methods.get("cell/resolve").args == "ref=⟦<call id>⟧"
       assert Methods.get("eval/status").args == ""
     end

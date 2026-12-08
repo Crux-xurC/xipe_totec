@@ -1,14 +1,23 @@
 Code.require_file("sender.exs", __DIR__)
 Code.require_file("../project_env.exs", __DIR__)
+Code.require_file("scope.exs", __DIR__)
 
 defmodule XipeTotec.Repl.Sender.Direct do
   @moduledoc """
   Default `Repl.Sender`: spawns the process locally via `erlexec`
-  (`:exec.run/2`), in its own process group (`{:group, 0}`). `kill/1`'s
-  group-wide SIGKILL and `interrupt/1`'s group-wide SIGINT need that group:
-  without one, a Ctrl-C on xipe_totec's own CLI process would hit the REPL
-  too, and a REPL that forks children (`iex -S mix`'s build step) would
-  leave them orphaned by a single-pid kill.
+  (`:exec.run/2`), in its own process group (`{:group, 0}`), so a Ctrl-C
+  on xipe_totec's own CLI process does not hit the REPL. `kill/1` and
+  `interrupt/1` signal the REPL's own process (erlexec does not signal the
+  group for a positive OS pid); `:kill_group` makes the end of that
+  process -- killed, or dead by itself -- take the rest of its group with
+  it, so a REPL that forks children (`iex -S mix`'s build step, a start
+  script's `dotnet build`) does not leave them running.
+
+  A child that leaves the group (`setsid`, a daemon, a build server started
+  detached) is out of the group's reach. So the REPL is also started in a
+  scope of its own (`Repl.Scope`, a cgroup, D-repl-scope) when the machine
+  has one to give: `kill/1`, and the REPL's end by itself, end the whole
+  scope too. Without it, such a child runs on.
 
   The returned `handle` is a `GenServer` pid, not the erlexec ospid:
   `Repl.Sender`'s contract requires exit to show up as an `"XT_EXIT
@@ -44,7 +53,10 @@ defmodule XipeTotec.Repl.Sender.Direct do
       # (empty values, UTF-8 text) passed as charlists, and accepts the
       # same values as binaries
       exec_env = Map.to_list(env)
-      start_linked({argv, cwd, exec_env, self()})
+      # the scope goes outermost (around eval.wrap's command too): it holds
+      # whatever the wall starts as well
+      scope = if XipeTotec.Repl.Scope.available?(), do: XipeTotec.Repl.Scope.new_name()
+      start_linked({argv, scope, cwd, exec_env, self(), Map.get(message, "report_process", false)})
     end
   end
 
@@ -144,16 +156,26 @@ defmodule XipeTotec.Repl.Sender.Direct do
   # ---------------------------------------------------------------------
 
   @impl GenServer
-  def init({argv, cwd, env, caller}) do
+  def init({argv, scope, cwd, env, caller, report?}) do
     case Application.ensure_all_started(:erlexec) do
       {:ok, _} -> :ok
       {:error, r} -> raise "erlexec failed to start: #{inspect(r)}"
     end
 
-    opts = [:stdin, :stdout, :stderr, :monitor, {:group, 0}, {:cd, String.to_charlist(cwd)}, {:env, env}]
+    opts = [:stdin, :stdout, :stderr, :monitor, {:group, 0}, :kill_group, {:cd, String.to_charlist(cwd)}, {:env, env}]
 
-    case :exec.run(argv, opts) do
-      {:ok, _pid, ospid} -> {:ok, %{ospid: ospid, caller: caller}}
+    run_argv = if scope, do: argv |> Enum.map(&List.to_string/1) |> XipeTotec.Repl.Scope.wrap(scope) |> Enum.map(&String.to_charlist/1), else: argv
+
+    case :exec.run(run_argv, opts) do
+      {:ok, _pid, ospid} ->
+        # "report_process" (D-eval-record's recording Sender asks for it):
+        # what was started (the REPL's own argv, without the scope: started
+        # again, it gets a scope of its own), and later how it ended, as
+        # messages of their own
+        if report?,
+          do: Kernel.send(caller, {self(), {:spawned, %{"argv" => Enum.map(argv, &List.to_string/1), "cwd" => cwd, "env" => Map.new(env), "scope" => scope}}})
+
+        {:ok, %{ospid: ospid, scope: scope, caller: caller, report?: report?}}
       {:error, reason} -> {:stop, {:spawn_failed, reason}}
     end
   end
@@ -174,6 +196,7 @@ defmodule XipeTotec.Repl.Sender.Direct do
   # -- this callback itself stays a single unconditional SIGKILL.
   def handle_call(:kill, _from, %{ospid: ospid} = state) do
     _ = :exec.kill(ospid, @sigkill)
+    stop_scope(state)
     {:reply, :ok, state}
   end
 
@@ -199,11 +222,18 @@ defmodule XipeTotec.Repl.Sender.Direct do
   end
 
   def handle_info({:DOWN, ospid, :process, _pid, reason}, %{ospid: ospid, caller: caller} = state) do
+    # what the scope still held when the REPL ended (reported), then ended
+    ended_with = if state.report? and state.scope, do: XipeTotec.Repl.Scope.processes(state.scope), else: []
+    stop_scope(state)
+    if state.report?, do: Kernel.send(caller, {self(), {:ended, Map.put(ending(reason), "ended_with", ended_with)}})
     Kernel.send(caller, {self(), {:data, "XT_EXIT #{exit_status_of(reason)}\n"}})
     {:stop, :normal, state}
   end
 
   def handle_info(_other, state), do: {:noreply, state}
+
+  defp stop_scope(%{scope: nil}), do: :ok
+  defp stop_scope(%{scope: scope}), do: XipeTotec.Repl.Scope.stop(scope)
 
   # erlexec's raw :DOWN reason: a clean exit 0 is the bare atom `:normal`;
   # any other exit_status packs a nonzero exit code as `code << 8` and a
@@ -220,4 +250,25 @@ defmodule XipeTotec.Repl.Sender.Direct do
   end
 
   defp exit_status_of(other), do: inspect(other)
+
+  # `{:ended, ...}`'s body: the status as XT_EXIT gives it, and the
+  # signal's name when a signal ended the process (`"SIGSEGV"`), which the
+  # status alone cannot tell from an exit code of 128 + n
+  @doc false
+  def ending(reason) do
+    signal =
+      case reason do
+        {:exit_status, raw} ->
+          case :exec.status(raw) do
+            {:signal, sig, _core} when is_atom(sig) -> sig |> Atom.to_string() |> String.upcase()
+            {:signal, sig, _core} -> "signal #{sig}"
+            _ -> nil
+          end
+
+        _ ->
+          nil
+      end
+
+    %{"status" => exit_status_of(reason), "signal" => signal}
+  end
 end

@@ -66,6 +66,8 @@ defmodule XipeTotec.Methods do
   @flat_address %{name: "address", kind: :address, required: true, list: false, flat: true}
   @call_ids %{name: "call_ids", kind: :call, required: false, list: true}
   @include_writes %{name: "include_writes", kind: :flag, required: false, list: false}
+  # D-eval-record: write a disposable record of each pass (Records.dir/0)
+  @record %{name: "record", kind: :flag, required: false, list: false}
 
   @methods %{
     "scan/run" => %{route: :dispatch, writes: true, summary: "read the sources and update the cards and links"},
@@ -192,8 +194,15 @@ defmodule XipeTotec.Methods do
       summary: "fail if any calc row meets the conditions"
     },
     "node/resolve" => %{route: :dispatch, writes: false, params: [@flat_address], summary: "look up a function's (node's) id from an address"},
-    "eval" => %{route: :repl, writes: true, repl: true, params: [@call_ids, @include_writes], summary: "evaluate the given calc rows in the REPL"},
-    "eval/run" => %{route: :pipeline, writes: true, repl: true, params: [@call_ids, @include_writes], summary: "evaluate the given calc rows in the REPL"},
+    "eval" => %{route: :repl, writes: true, repl: true, params: [@call_ids, @include_writes, @record], summary: "evaluate the given calc rows in the REPL (record: also keep a disposable record of each pass, see record/list)"},
+    "eval/run" => %{route: :pipeline, writes: true, repl: true, params: [@call_ids, @include_writes, @record], summary: "evaluate the given calc rows in the REPL (record: also keep a disposable record of each pass, see record/list)"},
+    "record/list" => %{route: :dispatch, writes: false, summary: "the evaluation records recorded passes left (every project's): results, REPLs that died, kept directories, processes still running"},
+    "record/discard" => %{
+      route: :dispatch,
+      writes: false,
+      params: [%{name: "ids", kind: :value, required: false, list: true}, %{name: "all", kind: :flag, required: false, list: false}],
+      summary: "take away evaluation records and what they left: their processes still running, kept directories, the files"
+    },
     "row/update" => %{
       route: :pipeline,
       writes: true,

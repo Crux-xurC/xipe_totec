@@ -1,3 +1,4 @@
+Code.require_file("../temp_root.exs", __DIR__)
 Code.require_file("../language.exs", __DIR__)
 Code.require_file("../java/launch.exs", __DIR__)
 Code.require_file("../java/eval_template.exs", __DIR__)
@@ -57,13 +58,13 @@ defmodule XipeTotec.Repl.Language.Java do
   @impl true
   def launch_opts(root, build_tool, _files) do
     root = Path.expand(root)
-    dir = Path.join(System.tmp_dir!(), "xipe_totec_java_#{System.unique_integer([:positive])}")
+    dir = Path.join(XipeTotec.Repl.TempRoot.dir(), "xipe_totec_java_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     log = Path.join(dir, "build.log")
     script = Path.join(dir, "start.sh")
     maven? = build_tool == "maven" or (build_tool == nil and File.exists?(Path.join(root, "pom.xml")))
     gradle? = Path.wildcard(Path.join(root, "build.gradle*")) != []
     File.write!(script, Launch.start_script(root: root, dir: dir, log: log, maven: maven?, gradle: gradle?))
-    {[script: script, log: log], fn -> File.rm_rf!(dir) end}
+    {[script: script, log: log], fn -> File.rm_rf!(dir) end, [dir]}
   end
 end

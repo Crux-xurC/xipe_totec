@@ -1,3 +1,4 @@
+Code.require_file("../temp_root.exs", __DIR__)
 Code.require_file("../language.exs", __DIR__)
 Code.require_file("../haskell/launch.exs", __DIR__)
 Code.require_file("../haskell/eval_template.exs", __DIR__)
@@ -67,13 +68,13 @@ defmodule XipeTotec.Repl.Language.Haskell do
   def launch_opts(root, build_tool, files) do
     root = Path.expand(root)
     loaded = load_plan(root, files)
-    dir = Path.join(System.tmp_dir!(), "xipe_totec_haskell_#{System.unique_integer([:positive])}")
+    dir = Path.join(XipeTotec.Repl.TempRoot.dir(), "xipe_totec_haskell_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     script = Path.join(dir, "load.ghci")
     paths = Enum.map(loaded, &Path.join(root, &1.path))
     File.write!(script, Launch.script(paths, Enum.map(loaded, & &1.module)))
     include = loaded |> Enum.map(&Path.expand(&1.source_root, root)) |> Enum.uniq()
-    {[argv: ghci(build_tool), script: script, include: include], fn -> File.rm_rf!(dir) end}
+    {[argv: ghci(build_tool), script: script, include: include], fn -> File.rm_rf!(dir) end, [dir]}
   end
 
   @doc """

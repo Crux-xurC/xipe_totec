@@ -172,8 +172,7 @@ defmodule XipeTotec.Repl.Evaluator do
       |> Map.put(:progress, Keyword.get(opts, :progress) || fn _call_id, _phase -> :ok end)
       |> Map.put(:cancelled?, Keyword.get(opts, :cancelled?) || fn -> false end)
 
-    plan_opts = Keyword.take(opts, [:call_ids, :include_writes])
-    plan = book |> Core.plan_recalc(pass_id, plan_opts) |> with_timeout(Keyword.get(opts, :timeout_ms))
+    plan = plan(book, pass_id, opts)
 
     case plan.entries do
       [] ->
@@ -185,6 +184,20 @@ defmodule XipeTotec.Repl.Evaluator do
           error -> error
         end
     end
+  end
+
+  @doc """
+  The entries `run_pass/3` would run for the same arguments, in order,
+  each with the time limit it would run under (`:timeout_ms`). Pure.
+  `Runner` writes them to an evaluation record (D-eval-record) before the
+  pass starts, so the record has the rows a dead REPL never got.
+  """
+  @spec planned_entries(Book.t(), String.t(), keyword()) :: [map()]
+  def planned_entries(book, pass_id, opts), do: plan(book, pass_id, opts).entries
+
+  defp plan(book, pass_id, opts) do
+    plan_opts = Keyword.take(opts, [:call_ids, :include_writes])
+    book |> Core.plan_recalc(pass_id, plan_opts) |> with_timeout(Keyword.get(opts, :timeout_ms))
   end
 
   defp with_timeout(plan, nil), do: plan

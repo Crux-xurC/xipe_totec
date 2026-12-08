@@ -347,7 +347,7 @@ defmodule XipeTotec.CLI do
   # optional: a first positional that is an existing directory is <dir>,
   # anything else is a call id.
   defp eval(args) do
-    {opts, positional, _invalid} = OptionParser.parse(args, strict: [mix: :boolean, include_writes: :boolean])
+    {opts, positional, _invalid} = OptionParser.parse(args, strict: [mix: :boolean, include_writes: :boolean, record: :boolean])
 
     {dir, ids} =
       case positional do
@@ -373,6 +373,8 @@ defmodule XipeTotec.CLI do
       # include_writes=true` -- Runner.run_one/4's "eval" case is what
       # actually reads this out of the command's params.
       params = %{"call_ids" => target_ids, "include_writes" => opts[:include_writes] || false}
+      # --record: a disposable record of each pass (D-eval-record)
+      params = if opts[:record], do: Map.put(params, "record", true), else: params
       command = %{"method" => "eval", "params" => params}
       run_commands(project, [command], Keyword.put(evaluator_opts, :ctx, GitCtx.read(project.path)))
     end

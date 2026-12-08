@@ -124,7 +124,7 @@ xipe table generate [<path>]
                            # make the file → language/REPL/build tool table again and save it
 xipe scan [<dir>]          # walk the source files and update the Book
 xipe show [<dir>]          # a summary of the Book (node ids are found here)
-xipe eval [<dir>] [id...] [--mix] [--include-writes]
+xipe eval [<dir>] [id...] [--mix] [--include-writes] [--record]
                            # evaluate calc rows for real (all when no id is given)
 xipe do [--dir <dir>] <method> [key=value...] [-- <method> ...]
                            # run a command list of methods. A later command can refer

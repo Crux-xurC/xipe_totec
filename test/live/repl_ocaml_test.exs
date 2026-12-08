@@ -45,7 +45,7 @@ defmodule ReplLiveOcamlTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: "n_" <> node, args: args})
       end)
 
-    {launch_opts, cleanup} = Ocaml.launch_opts(@fixture_dir, nil, @files)
+    {launch_opts, cleanup, _kept} = Ocaml.launch_opts(@fixture_dir, nil, @files)
 
     try do
       {:ok, book, results} =
@@ -127,7 +127,7 @@ defmodule ReplLiveOcamlTest do
     dir = Path.join(System.tmp_dir!(), "xipe_totec_dune_live_#{System.unique_integer([:positive])}")
     File.cp_r!(Path.expand("../fixtures/ocaml_dune", __DIR__), dir)
     files = ["bin/main.ml", "lib/stats.ml", "lib/words.ml"]
-    {launch_opts, cleanup} = Ocaml.launch_opts(dir, "dune", files)
+    {launch_opts, cleanup, _kept} = Ocaml.launch_opts(dir, "dune", files)
 
     book =
       Book.new()
@@ -165,7 +165,7 @@ defmodule ReplLiveOcamlTest do
   end
 
   test "loading the project runs none of its top-level effects; SIGINT stops a phrase, not the toplevel" do
-    {launch_opts, cleanup} = Ocaml.launch_opts(@fixture_dir, nil, @files)
+    {launch_opts, cleanup, _kept} = Ocaml.launch_opts(@fixture_dir, nil, @files)
     message = XipeTotec.Repl.Ocaml.Launch.build([{:cwd, @fixture_dir} | launch_opts])
     {:ok, handle} = Direct.send(message)
 

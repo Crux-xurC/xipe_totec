@@ -64,7 +64,10 @@ decisions are listed in [decisions.md](decisions.md).
 | [`lib/repl/eval_template.exs`](lib-repl-eval_template.exs.md) | Elixir's text for one entry: the call in a child, `repr`, `compare`, markers. | **D-repr, D-compare-basis, D-closed-args** |
 | `lib/repl/launch.exs` | Elixir's launch message (`iex`, banner, probe, `System.halt()`, interruptible). | D-ready-probe, D-language-adapter |
 | [`lib/repl/sender.exs`](lib-repl-sender.exs.md) | The Sender behaviour. | **D-text-repl** |
-| [`lib/repl/sender_direct.exs`](lib-repl-sender_direct.exs.md) | The bundled Sender (erlexec, a process group). | **D-sender-contract** |
+| [`lib/repl/sender_direct.exs`](lib-repl-sender_direct.exs.md) | The bundled Sender (erlexec, a process group, a scope). | **D-sender-contract, D-repl-scope** |
+| `lib/repl/scope.exs` | A REPL's own systemd scope: whether there is one, what is in it, ending it. | D-repl-scope ([record](lib-repl-sender_direct.exs.md#d-repl-scope)) |
+| [`lib/repl/sender_record.exs`](lib-repl-sender_record.exs.md) | The recording Sender in front of another (`record`). | **D-eval-record** |
+| `lib/repl/temp_root.exs` | Where a language makes its temporary directory: the system temp, or a recorded pass's work directory. | D-eval-record ([record](lib-repl-sender_record.exs.md)) |
 | [`lib/repl/session.exs`](lib-repl-session.exs.md) | Waiting until a REPL is ready; closing it. | **D-ready-probe** |
 | [`lib/repl/source_sanitize.exs`](lib-repl-source_sanitize.exs.md) | Loading scripts without their top-level code. | **D-source-sanitize** |
 | [`lib/repl/language.exs`](lib-repl-language.exs.md) | A language's declaration (the behaviour); a map-only language leaves the REPL out. | **D-language-adapter, D-map-only-language** |
@@ -97,6 +100,7 @@ decisions are listed in [decisions.md](decisions.md).
 | File | What | Decisions |
 |---|---|---|
 | [`lib/runner.exs`](lib-runner.exs.md) | Command lists; `eval` by language. | **D-command-list, D-languages-per-pass** |
+| `lib/records.exs` | The evaluation records: where, `record/list`, `record/discard` (the marked processes, the kept directories). | D-eval-record ([record](lib-repl-sender_record.exs.md)) |
 | [`lib/pipeline.exs`](lib-pipeline.exs.md) | Methods made of stages. | **D-pipeline** |
 | [`lib/dispatch.exs`](lib-dispatch.exs.md) | The methods on the Book alone. | **D-card-shape** |
 | [`lib/methods.exs`](lib-methods.exs.md) | Every method declared once. | **D-method-criteria** |

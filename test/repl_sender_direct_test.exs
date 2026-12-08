@@ -171,6 +171,96 @@ defmodule ReplSenderDirectTest do
     assert String.trim(status) in ["137", "9"]
   end
 
+  # D-eval-record's recording Sender asks for these
+  test "report_process: what was started, and how it ended -- the signal's name, which XT_EXIT's 139 cannot tell" do
+    {:ok, handle} =
+      Direct.send(%{"kind" => "repl/launch", "argv" => ["sh", "-c", "kill -SEGV $$"], "env" => %{"PATH" => System.get_env("PATH")},
+                    "cwd" => System.tmp_dir!(), "report_process" => true})
+
+    assert_receive {^handle, {:spawned, %{"argv" => [sh, "-c", "kill -SEGV $$"], "cwd" => _, "env" => %{"PATH" => _}}}}, 2_000
+    assert String.ends_with?(sh, "/sh")
+    assert_receive {^handle, {:ended, %{"status" => 139, "signal" => "SIGSEGV"}}}, 2_000
+    assert_receive {^handle, {:data, "XT_EXIT 139\n"}}, 2_000
+  end
+
+  test "without report_process, only the XT_EXIT marker" do
+    {:ok, handle} = Direct.send(%{"kind" => "repl/launch", "argv" => ["sh", "-c", "exit 3"], "env" => %{}, "cwd" => System.tmp_dir!()})
+    assert_receive {^handle, {:data, "XT_EXIT 3\n"}}, 2_000
+    refute_received {^handle, {:spawned, _}}
+    refute_received {^handle, {:ended, _}}
+  end
+
+  # told apart by a duration no other process has (a renamed argv[0]
+  # does not start coreutils' single binary)
+  defp sleeping(duration) do
+    {out, _} = System.cmd("ps", ["-eo", "pid=,args="])
+    for line <- String.split(out, "\n", trim: true), [pid, sleep, ^duration] <- [String.split(line)], Path.basename(sleep) == "sleep", do: pid
+  end
+
+  defp durations do
+    n = System.unique_integer([:positive])
+    for k <- 1..4, do: "#{1_000_000 + n}.#{k}"
+  end
+
+  # a child in the group, one that left it (setsid), a double-forked
+  # daemon, and one started with its environment cleared
+  defp leaving_children([a, b, c, d]) do
+    "sleep #{a} & setsid sleep #{b} & (setsid sh -c \"sleep #{c} &\" &) ; (setsid env -i \"$(command -v sleep)\" #{d} &) ; "
+  end
+
+  defp clean_up(durations), do: for(d <- durations, pid <- sleeping(d), do: System.cmd("kill", ["-KILL", pid]))
+
+  # :kill_group (2026-12-08): before it, kill/1 ended the REPL's own
+  # process and its children ran on; D-repl-scope (2026-12-08): the scope
+  # takes the ones that left the group too
+  test "kill/1 takes everything the REPL started with it: its group, and (in a scope) the children that left the group" do
+    ds = [in_group | escaped] = durations()
+    on_exit(fn -> clean_up(ds) end)
+    script = leaving_children(ds) <> "wait"
+    {:ok, handle} = Direct.send(%{"kind" => "repl/launch", "argv" => ["sh", "-c", script], "env" => %{"PATH" => System.get_env("PATH")}, "cwd" => System.tmp_dir!()})
+
+    Process.sleep(500)
+    assert Enum.all?(ds, &(sleeping(&1) != []))
+    assert :ok = Direct.kill(handle)
+    assert_receive {^handle, {:data, "XT_EXIT " <> _}}, 2_000
+    Process.sleep(300)
+
+    assert sleeping(in_group) == []
+
+    if XipeTotec.Repl.Scope.available?(),
+      do: assert(Enum.all?(escaped, &(sleeping(&1) == []))),
+      else: assert(Enum.all?(escaped, &(sleeping(&1) != [])))
+  end
+
+  test "a REPL that dies by itself takes its scope with it, and reports what the scope still held" do
+    if XipeTotec.Repl.Scope.available?() do
+      ds = durations()
+      on_exit(fn -> clean_up(ds) end)
+      script = leaving_children(ds) <> "sleep 0.5; kill -SEGV $$"
+
+      {:ok, handle} =
+        Direct.send(%{"kind" => "repl/launch", "argv" => ["sh", "-c", script], "env" => %{"PATH" => System.get_env("PATH")},
+                      "cwd" => System.tmp_dir!(), "report_process" => true})
+
+      assert_receive {^handle, {:spawned, %{"scope" => "xipe-totec-" <> _}}}, 2_000
+      assert_receive {^handle, {:ended, %{"signal" => "SIGSEGV", "ended_with" => ended_with}}}, 3_000
+      assert_receive {^handle, {:data, "XT_EXIT 139\n"}}, 2_000
+      Process.sleep(300)
+
+      assert Enum.all?(ds, &(sleeping(&1) == []))
+      # the ones that left the group (the group itself goes first, :kill_group)
+      for d <- tl(ds), do: assert(Enum.any?(ended_with, &String.ends_with?(&1["args"] || "", "sleep " <> d)), inspect(ended_with))
+    end
+  end
+
+  test "an argument reaches the REPL as written: the scope does not read $NAME or $$" do
+    {:ok, handle} =
+      Direct.send(%{"kind" => "repl/launch", "argv" => ["sh", "-c", "echo \"[$XT_SCOPE_T]\" '$HOME' '$$'"], "env" => %{"XT_SCOPE_T" => "v"}, "cwd" => System.tmp_dir!()})
+
+    {output, "0"} = collect_until_exit(handle)
+    assert output =~ "[v] $HOME $$"
+  end
+
   test "write/2 and kill/1 against an already-dead handle report cleanly instead of crashing with :noproc" do
     {:ok, handle} =
       Direct.send(%{

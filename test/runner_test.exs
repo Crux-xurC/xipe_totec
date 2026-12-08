@@ -203,6 +203,67 @@ defmodule RunnerTest do
     assert Book.get(new_book, :calls, "c1").result == "1"
   end
 
+  # D-eval-record
+  test "an \"eval\" with record writes the pass, every planned row's code, the session and the results, and evaluates as without" do
+    dir = Path.join(System.tmp_dir!(), "xt_record_#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    book =
+      Book.new()
+      |> Core.put_node("n1", pure_node("f"))
+      |> Core.add_call("c1", %{node: "n1", args: ["1"]})
+      |> Core.add_call("c2", %{node: "n1", args: ["⟦c1⟧"]})
+
+    commands = [%{"method" => "eval", "params" => %{"call_ids" => ["c1", "c2"], "record" => true}}]
+    opts = [sender: EchoSender, launch_opts: [], language: "elixir", pass_id: "P1", records_dir: dir]
+    {new_book, [outcome]} = Runner.run(book, ".", commands, opts)
+
+    assert outcome.ok?
+    assert Book.get(new_book, :calls, "c2").result == "1"
+    assert [file] = File.ls!(dir)
+    assert file == "P1_elixir.jsonl"
+
+    lines = dir |> Path.join(file) |> File.read!() |> String.split("\n", trim: true) |> Enum.map(&JSON.decode!/1)
+    types = Enum.map(lines, & &1["type"])
+
+    assert [%{"type" => "pass", "format" => 1, "pass" => "P1", "language" => "elixir", "kept" => []} | _] = lines
+    assert Enum.take(types, 3) == ["pass", "entry", "entry"]
+    assert List.last(types) == "end"
+    assert Enum.all?(lines, &is_integer(&1["t"]))
+
+    [e1, e2] = for %{"type" => "entry"} = e <- lines, do: e
+    assert e1["call"] == "c1" and e1["refs"] == [] and is_integer(e1["timeout_ms"])
+    assert e2["call"] == "c2" and e2["refs"] == ["c1"]
+
+    launch = Enum.find(lines, &(&1["type"] == "launch"))
+    assert %{"session" => 1, "message" => %{"kind" => "repl/launch"}} = launch
+    # the mark the REPL's processes inherit
+    assert launch["env"]["XIPE_TOTEC_RECORD"] == "P1_elixir"
+    assert %{"type" => "left", "session" => 1, "processes" => []} = Enum.find(lines, &(&1["type"] == "left"))
+    sent = for %{"type" => "send", "text" => text} <- lines, do: text
+    assert e1["code"] in sent and e2["code"] in sent
+    assert Enum.any?(lines, &(&1["type"] == "output" and &1["text"] =~ "XT_BEGIN_c1"))
+
+    results = for %{"type" => "result"} = r <- lines, into: %{}, do: {r["call"], r}
+    assert %{"outcome" => "ok", "result" => "1", "result_type" => "integer", "repr" => "exact", "session_gen" => "P1"} = results["c1"]
+    assert results["c2"]["outcome"] == "ok"
+  end
+
+  test "an \"eval\" whose record cannot be written evaluates nothing" do
+    file = Path.join(System.tmp_dir!(), "xt_record_file_#{System.unique_integer([:positive])}")
+    File.write!(file, "")
+    on_exit(fn -> File.rm!(file) end)
+
+    book = Book.new() |> Core.put_node("n1", pure_node("f")) |> Core.add_call("c1", %{node: "n1", args: ["1"]})
+    commands = [%{"method" => "eval", "params" => %{"call_ids" => ["c1"], "record" => true}}]
+    opts = [sender: EchoSender, launch_opts: [], language: "elixir", records_dir: Path.join(file, "sub")]
+    {new_book, [outcome]} = Runner.run(book, ".", commands, opts)
+
+    refute outcome.ok?
+    assert outcome.error["message"] =~ "record: cannot write in"
+    assert Book.get(new_book, :calls, "c1")[:result] == nil
+  end
+
   test "an \"eval\" command with call_ids omitted evaluates every call in the book, matching `xipe eval`'s own default" do
     book =
       Book.new()

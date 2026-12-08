@@ -155,7 +155,7 @@ defmodule FSharpAdapterTest do
     end
 
     test "launch_opts writes the start script and init file in a temp dir the cleanup removes; the scripts are the .fsx files" do
-      {opts, cleanup} = FSharp.launch_opts(@fixture_dir, "dotnet", @files)
+      {opts, cleanup, _kept} = FSharp.launch_opts(@fixture_dir, "dotnet", @files)
       script = opts[:script]
       assert [{"scripts/more.fsx", more}, {"scripts/tool.fsx", _}] = opts[:loads]
       assert more == Path.join(Path.dirname(script), "fsx/scripts/more.fsx")

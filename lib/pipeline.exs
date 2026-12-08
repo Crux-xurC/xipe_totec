@@ -118,7 +118,8 @@ defmodule XipeTotec.Pipeline do
 
   @doc """
   The `"eval"` stage's own params for a method's `params`: `call_ids` as
-  given (none: every row), else the single row `id`, and `include_writes`.
+  given (none: every row), else the single row `id`, `include_writes`, and
+  `record` when given (D-eval-record).
   A `call_ids` given as `nil` (a `$n.path` that found nothing) stays `nil`,
   for the `"eval"` to refuse -- never read as "every row" (`Runner`).
   """
@@ -131,7 +132,8 @@ defmodule XipeTotec.Pipeline do
         true -> []
       end
 
-    %{"call_ids" => call_ids, "include_writes" => Map.get(params, "include_writes", false)}
+    eval = %{"call_ids" => call_ids, "include_writes" => Map.get(params, "include_writes", false)}
+    if Map.has_key?(params, "record"), do: Map.put(eval, "record", params["record"]), else: eval
   end
 
   defp run_stages(stages, book, params, ctx, stage_handlers), do: run_stages(stages, book, params, ctx, stage_handlers, %{})

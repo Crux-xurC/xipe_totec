@@ -48,7 +48,7 @@ defmodule ReplLiveHaskellTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: "n_" <> node, args: args})
       end)
 
-    {launch_opts, cleanup} = Haskell.launch_opts(@fixture_dir, nil, @files)
+    {launch_opts, cleanup, _kept} = Haskell.launch_opts(@fixture_dir, nil, @files)
 
     try do
       {:ok, book, results} =
@@ -154,7 +154,7 @@ defmodule ReplLiveHaskellTest do
       default-language: Haskell2010
     """)
 
-    {launch_opts, cleanup} = Haskell.launch_opts(dir, "cabal", @files)
+    {launch_opts, cleanup, _kept} = Haskell.launch_opts(dir, "cabal", @files)
     assert Enum.take(launch_opts[:argv], -5) == ~w(cabal exec --offline -- ghci)
 
     book =
@@ -197,7 +197,7 @@ defmodule ReplLiveHaskellTest do
     ghc_version = "ghc" |> System.cmd(["--numeric-version"]) |> elem(0) |> String.trim()
     File.write!(Path.join(dir, "stack.yaml"), "resolver: ghc-#{ghc_version}\nsystem-ghc: true\ninstall-ghc: false\npackages: []\n")
 
-    {launch_opts, cleanup} = Haskell.launch_opts(dir, "stack", @files)
+    {launch_opts, cleanup, _kept} = Haskell.launch_opts(dir, "stack", @files)
     assert launch_opts[:argv] == ~w(stack exec -- ghci)
     book = Book.new() |> Core.put_node("a", pure_node("Target", "add")) |> Core.add_call("c1", %{node: "a", args: ["2", "3"]})
 
@@ -223,7 +223,7 @@ defmodule ReplLiveHaskellTest do
   end
 
   test "loading runs no main; SIGINT stops an evaluation, not GHCi" do
-    {launch_opts, cleanup} = Haskell.launch_opts(@fixture_dir, nil, @files)
+    {launch_opts, cleanup, _kept} = Haskell.launch_opts(@fixture_dir, nil, @files)
     message = XipeTotec.Repl.Haskell.Launch.build([{:cwd, @fixture_dir} | launch_opts])
     {:ok, handle} = Direct.send(message)
 

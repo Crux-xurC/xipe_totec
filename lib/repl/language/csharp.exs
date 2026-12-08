@@ -1,3 +1,4 @@
+Code.require_file("../temp_root.exs", __DIR__)
 Code.require_file("../language.exs", __DIR__)
 Code.require_file("fsharp.exs", __DIR__)
 Code.require_file("../csharp/launch.exs", __DIR__)
@@ -57,7 +58,7 @@ defmodule XipeTotec.Repl.Language.CSharp do
   @impl true
   def launch_opts(root, _build_tool, _files) do
     root = Path.expand(root)
-    dir = Path.join(System.tmp_dir!(), "xipe_totec_csharp_#{System.unique_integer([:positive])}")
+    dir = Path.join(XipeTotec.Repl.TempRoot.dir(), "xipe_totec_csharp_#{System.unique_integer([:positive])}")
     empty = Path.join(dir, "no-packages")
     File.mkdir_p!(empty)
     File.mkdir_p!(Path.join(dir, "seam"))
@@ -82,7 +83,7 @@ defmodule XipeTotec.Repl.Language.CSharp do
       )
     )
 
-    {[script: script], fn -> File.rm_rf!(dir) end}
+    {[script: script], fn -> File.rm_rf!(dir) end, [dir]}
   end
 
   @doc "The project files under `root` (absolute, sorted), leaving out `bin/`, `obj/` and hidden directories."

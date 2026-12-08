@@ -151,7 +151,8 @@ defmodule XipeTotec.Mcp.Tools do
         """,
         %{
           "rows" => %{"type" => "array", "items" => %{"type" => "string"}, "minItems" => 1, "description" => "row ids"},
-          "wait_seconds" => %{"type" => "integer", "minimum" => 0, "maximum" => @max_wait, "default" => 20}
+          "wait_seconds" => %{"type" => "integer", "minimum" => 0, "maximum" => @max_wait, "default" => 20},
+          "record" => %{"type" => "boolean", "default" => false, "description" => "also keep a disposable record of each pass (how the REPL was started, every row's code, what was written and printed, how the REPL ended), for a tool that reads it; the person lists and removes records with Xipe Totec's record/list and record/discard"}
         },
         ["rows"]
       ),
@@ -302,8 +303,10 @@ defmodule XipeTotec.Mcp.Tools do
   end
 
   defp run("evaluate", %{"rows" => [_ | _] = rows} = args, io) do
+    params = if args["record"] == true, do: %{"call_ids" => rows, "record" => true}, else: %{"call_ids" => rows}
+
     with :ok <- strings(rows, "rows"),
-         {:ok, %{"pass_id" => pass_id} = started} <- rpc(io, "eval", %{"call_ids" => rows}) do
+         {:ok, %{"pass_id" => pass_id} = started} <- rpc(io, "eval", params) do
       case io.await.(pass_id, wait_ms(args, 20)) do
         {:done, done} -> {:ok, pass_summary(done)}
         :pending -> {:ok, %{"pass_id" => pass_id, "status" => started["status"], "next" => "evaluation_status with this pass_id"}}

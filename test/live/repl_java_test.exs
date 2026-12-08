@@ -56,7 +56,7 @@ defmodule ReplLiveJavaTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: node_id, args: args})
       end)
 
-    {launch_opts, cleanup} = Java.launch_opts(dir, "maven", files(dir))
+    {launch_opts, cleanup, _kept} = Java.launch_opts(dir, "maven", files(dir))
 
     try do
       Evaluator.run_pass(book, "pass1",

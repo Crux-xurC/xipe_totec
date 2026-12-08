@@ -1,3 +1,4 @@
+Code.require_file("../temp_root.exs", __DIR__)
 Code.require_file("../language.exs", __DIR__)
 Code.require_file("../ocaml/launch.exs", __DIR__)
 Code.require_file("../ocaml/eval_template.exs", __DIR__)
@@ -59,13 +60,13 @@ defmodule XipeTotec.Repl.Language.Ocaml do
   # removed after the pass
   @impl true
   def launch_opts(root, build_tool, files) do
-    dir = Path.join(System.tmp_dir!(), "xipe_totec_ocaml_#{System.unique_integer([:positive])}")
+    dir = Path.join(XipeTotec.Repl.TempRoot.dir(), "xipe_totec_ocaml_#{System.unique_integer([:positive])}")
     File.mkdir_p!(Path.join(dir, "src"))
     init = Path.join(dir, "init.ml")
 
     extra = if build_tool == "dune", do: [dune_root: Path.expand(root), aliases: dune_aliases(root, files)], else: []
     File.write!(init, Launch.init_file(Path.join(dir, "src"), Enum.map(files, &Path.join(root, &1)), extra))
-    {[init: init], fn -> File.rm_rf!(dir) end}
+    {[init: init], fn -> File.rm_rf!(dir) end, [dir]}
   end
 
   @doc """

@@ -17,7 +17,7 @@ defmodule XipeTotec.Input do
     * `version`
     * `show` -- the running server's book (`XipeTotec.Show`)
     * `scan` -- `scan/run`
-    * `eval [id...] [--include-writes]` -- the `"eval"` command
+    * `eval [id...] [--include-writes] [--record]` -- the `"eval"` command
     * `search [<turn>]`, `dialogue depends <call_id>`, `dialogue do
       <method> [key=value...]`, `dialogue rewrite [<table> [<row>
       [<column>]]]`, `dialogue update [<file> [<key>]]` -- start those
@@ -29,7 +29,7 @@ defmodule XipeTotec.Input do
     * `<method> ...` -- the same without `do`: a first word that names a
       method (any word with a `/`, or one of `XipeTotec.Methods`)
     * without `do`, a step of a `--` list may also be `scan` or `eval
-      [id...] [--include-writes]` (`scan -- row/list`, `row/add ... --
+      [id...] [--include-writes] [--record]` (`scan -- row/list`, `row/add ... --
       eval`): the window's shorthands, read as above. With `do` the line
       is exactly `xipe do`'s
     * the CLI commands that select or start projects or rewrite
@@ -129,16 +129,20 @@ defmodule XipeTotec.Input do
     end
   end
 
-  # `eval [id...] [--include-writes]` on its own, as the CLI's `xipe eval`
+  # `eval [id...] [--include-writes] [--record]` on its own, as the CLI's `xipe eval`
   defp eval_alone(rest) do
-    case OptionParser.parse(rest, strict: [include_writes: :boolean]) do
+    case OptionParser.parse(rest, strict: [include_writes: :boolean, record: :boolean]) do
       {opts, ids, []} ->
-        {:commands, [%{"method" => "eval", "params" => %{"call_ids" => ids, "include_writes" => opts[:include_writes] || false}}]}
+        params = %{"call_ids" => ids, "include_writes" => opts[:include_writes] || false}
+        {:commands, [%{"method" => "eval", "params" => with_record(params, opts)}]}
 
       {_opts, _ids, invalid} ->
-        {:error, "eval: not available in the dialogue window: #{Enum.map_join(invalid, " ", &elem(&1, 0))} (ids and --include-writes only)"}
+        {:error, "eval: not available in the dialogue window: #{Enum.map_join(invalid, " ", &elem(&1, 0))} (ids, --include-writes and --record only)"}
     end
   end
+
+  # --record: D-eval-record
+  defp with_record(params, opts), do: if(opts[:record], do: Map.put(params, "record", true), else: params)
 
   defp method?(word), do: String.contains?(word, "/") or Methods.get(word) != nil
 
@@ -159,16 +163,16 @@ defmodule XipeTotec.Input do
   # `eval` as the method (`call_ids=[...]`) or as the shorthand (bare ids,
   # `--include-writes`), mixed freely
   defp step(["eval" | rest]) do
-    case OptionParser.parse(rest, strict: [include_writes: :boolean]) do
+    case OptionParser.parse(rest, strict: [include_writes: :boolean, record: :boolean]) do
       {opts, words, []} ->
         {pairs, ids} = Enum.split_with(words, &String.contains?(&1, "="))
         [%{"params" => params}] = CommandLine.parse(["eval" | pairs])
         params = if ids == [], do: params, else: Map.update(params, "call_ids", ids, &(List.wrap(&1) ++ ids))
         params = if opts[:include_writes], do: Map.put(params, "include_writes", true), else: params
-        {:ok, %{"method" => "eval", "params" => params}}
+        {:ok, %{"method" => "eval", "params" => with_record(params, opts)}}
 
       {_opts, _words, invalid} ->
-        {:error, "eval: not available in the dialogue window: #{Enum.map_join(invalid, " ", &elem(&1, 0))} (ids and --include-writes only)"}
+        {:error, "eval: not available in the dialogue window: #{Enum.map_join(invalid, " ", &elem(&1, 0))} (ids, --include-writes and --record only)"}
     end
   end
 

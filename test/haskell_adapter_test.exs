@@ -71,7 +71,7 @@ defmodule HaskellAdapterTest do
                %{path: "src/Geo/Shape.hs", module: "Geo.Shape", source_root: "src"}
              ] = Haskell.load_plan(@fixture_dir, @files)
 
-      {[argv: ["ghci"], script: script, include: include], cleanup} = Haskell.launch_opts(@fixture_dir, nil, @files)
+      {[argv: ["ghci"], script: script, include: include], cleanup, _kept} = Haskell.launch_opts(@fixture_dir, nil, @files)
       text = File.read!(script)
       cleanup.()
       refute File.exists?(script)
@@ -84,7 +84,7 @@ defmodule HaskellAdapterTest do
       cabal = ["sh", "-c", ~s|cabal build --offline all > /dev/null 2>&1; exec "$@"|, "sh"] ++ ~w(cabal exec --offline -- ghci)
 
       for {tool, argv} <- [{"cabal", cabal}, {"stack", ~w(stack exec -- ghci)}, {nil, ["ghci"]}] do
-        {opts, cleanup} = Haskell.launch_opts(@fixture_dir, tool, @files)
+        {opts, cleanup, _kept} = Haskell.launch_opts(@fixture_dir, tool, @files)
         cleanup.()
         assert opts[:argv] == argv
         assert hd(Launch.build([{:cwd, "/p"} | opts])["argv"] |> Enum.take(-2)) == "-ghci-script"

@@ -51,6 +51,6 @@ defmodule XipeTotec.Repl.Language.Elixir do
 
   def launch_opts(root, _build_tool, files) do
     {tmp_dir, files} = SourceSanitize.sanitize(root, files)
-    {[argv: ["iex"], files: files], fn -> File.rm_rf!(tmp_dir) end}
+    {[argv: ["iex"], files: files], fn -> File.rm_rf!(tmp_dir) end, [tmp_dir]}
   end
 end

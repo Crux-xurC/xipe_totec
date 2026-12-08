@@ -48,7 +48,7 @@ defmodule ReplLivePythonTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: "n_" <> node, args: args})
       end)
 
-    {launch_opts, cleanup} = Python.launch_opts(dir, nil, @files)
+    {launch_opts, cleanup, _kept} = Python.launch_opts(dir, nil, @files)
 
     try do
       {:ok, book, results} =

@@ -122,7 +122,7 @@ defmodule JavaAdapterTest do
     end
 
     test "launch_opts writes the start script in a temp dir the cleanup removes; maven when a pom.xml is there" do
-      {opts, cleanup} = Java.launch_opts(@fixture_dir, nil, ["src/main/java/sample/Calc.java"])
+      {opts, cleanup, _kept} = Java.launch_opts(@fixture_dir, nil, ["src/main/java/sample/Calc.java"])
       dir = Path.dirname(opts[:script])
       assert File.read!(opts[:script]) =~ "mvn -o -q -B compile"
       assert opts[:log] == Path.join(dir, "build.log")

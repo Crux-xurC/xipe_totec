@@ -86,7 +86,7 @@ defmodule XipeTotec.Help do
     },
     %{
       name: "eval",
-      args: "[<dir>] [id...] [--mix] [--include-writes]",
+      args: "[<dir>] [id...] [--mix] [--include-writes] [--record]",
       summary: "evaluate calc rows in the REPL (all of them without an id)",
       window: true,
       detail: """
@@ -95,7 +95,12 @@ defmodule XipeTotec.Help do
       --mix launches via `iex -S mix` instead of the default scripts-mode (`iex`, loading
       every scanned .ex/.exs file via -r). --include-writes also schedules
       writes/unknown-effect rows (still requires each one's node to have an explicit
-      `effect/set` first). The window takes ids and --include-writes only.
+      `effect/set` first). --record also keeps, for each pass, a disposable record
+      (JSON Lines: how the REPL was started, every row's code, what was written and
+      printed, how it ended), the temporary directories the REPL was started from,
+      and marks the REPL's processes; `do record/list` shows them and
+      `do record/discard` takes them away. The window takes ids, --include-writes
+      and --record only.
       """
     },
     %{

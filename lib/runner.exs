@@ -4,6 +4,9 @@ Code.require_file("project.exs", __DIR__)
 Code.require_file("surface_table.exs", __DIR__)
 Code.require_file("pipeline.exs", __DIR__)
 Code.require_file("repl/evaluator.exs", __DIR__)
+Code.require_file("repl/sender_record.exs", __DIR__)
+Code.require_file("records.exs", __DIR__)
+Code.require_file("repl/temp_root.exs", __DIR__)
 Code.require_file("info.exs", __DIR__)
 Code.require_file("repl/language.exs", __DIR__)
 Code.require_file("project_env.exs", __DIR__)
@@ -165,13 +168,21 @@ defmodule XipeTotec.Runner do
     # generic key=value parsing never coerces to boolean).
     include_writes = params |> Map.get("include_writes", false) |> truthy?()
 
-    case eval_groups(book, root, call_ids, opts) do
-      {:ok, groups, surface_rows, unplaced} ->
-        run_groups(book, root, groups, surface_rows, unplaced, call_ids, include_writes, opts)
-
-      {:error, error} ->
-        {book, %{method: "eval", ok?: false, result: nil, error: error}}
+    with {:ok, opts} <- record_opt(params, opts),
+         {:ok, groups, surface_rows, unplaced} <- eval_groups(book, root, call_ids, opts) do
+      run_groups(book, root, groups, surface_rows, unplaced, call_ids, include_writes, opts)
+    else
+      {:error, error} -> {book, %{method: "eval", ok?: false, result: nil, error: error}}
     end
+  end
+
+  # "record" (D-eval-record): each language's pass writes its evaluation
+  # record to Records.dir/0 (or opts' :records_dir: tests), keeps its
+  # temporary directories and marks its REPL's processes
+  defp record_opt(params, opts) do
+    if params |> Map.get("record", false) |> truthy?(),
+      do: {:ok, Keyword.put(opts, :record, Keyword.get_lazy(opts, :records_dir, &XipeTotec.Records.dir/0))},
+      else: {:ok, opts}
   end
 
   # --- "eval": one REPL per language ------------
@@ -348,14 +359,17 @@ defmodule XipeTotec.Runner do
   # one language's REPL over `ids`: `{:ok, results, env_status}` (results
   # not yet folded into the book) or `{:error, error}`
   defp run_group(book, root, rows, language, ids, include_writes, pass_id, opts) do
-    case repl_opts(root, rows, language, opts) do
-      {:ok, repl_opts, cleanup, env_status} ->
+    case repl_opts(root, rows, language, Keyword.put(opts, :pass_id, pass_id)) do
+      {:ok, repl_opts, cleanup, env_status, kept} ->
         # recorded as running for as long as the group's REPL works on `ids`
         project_dir = Keyword.get(opts, :project_dir)
+        record = {Keyword.get(opts, :record), language, kept}
+        # a recorded pass keeps what its REPL was started from (D-eval-record)
+        cleanup = if elem(record, 0), do: fn -> :ok end, else: cleanup
 
         case Passes.start(project_dir, pass_id, language, ids) do
           {:ok, handle} ->
-            run_recorded(book, root, ids, include_writes, pass_id, repl_opts, cleanup, env_status, project_dir, handle)
+            run_recorded(book, root, ids, include_writes, pass_id, repl_opts, cleanup, env_status, project_dir, handle, record)
 
           {:error, message} ->
             cleanup.()
@@ -368,7 +382,7 @@ defmodule XipeTotec.Runner do
   end
 
   # the group's REPL over `ids`, its record (`handle`) written
-  defp run_recorded(book, root, ids, include_writes, pass_id, repl_opts, cleanup, env_status, project_dir, handle) do
+  defp run_recorded(book, root, ids, include_writes, pass_id, repl_opts, cleanup, env_status, project_dir, handle, record) do
     progress = fn call_id, phase -> Passes.progress(handle, call_id, phase) end
     # eval/cancel leaves a request the group's REPL wait looks for
     cancelled? = fn -> Passes.cancel_requested?(project_dir, pass_id) end
@@ -388,8 +402,17 @@ defmodule XipeTotec.Runner do
 
     result =
       try do
-        Evaluator.run_pass(book, pass_id, eval_opts)
+        case open_record(record, book, pass_id, root, eval_opts) do
+          {:ok, eval_opts} ->
+            result = Evaluator.run_pass(book, pass_id, eval_opts)
+            close_record(record, result)
+            result
+
+          {:error, message} ->
+            {:error, {:record, message}}
+        end
       after
+        XipeTotec.Repl.Sender.Record.abandon()
         Passes.finish(handle)
       end
 
@@ -414,7 +437,42 @@ defmodule XipeTotec.Runner do
       Enum.map_join(String.split(output, "\n"), "\n", &("    " <> &1))
   end
 
+  def failure_message({:record, message}), do: "record: " <> message <> " -- nothing was evaluated"
   def failure_message(reason), do: inspect(reason)
+
+  # D-eval-record: with "record", the pass and its planned rows are written
+  # before it runs and the Sender is the recording one, wrapping the one
+  # the pass would have used
+  defp open_record({nil, _language, _kept}, _book, _pass_id, _root, eval_opts), do: {:ok, eval_opts}
+
+  defp open_record({dir, language, kept}, book, pass_id, root, eval_opts) do
+    alias XipeTotec.Repl.Sender.Record
+    template = Keyword.get(eval_opts, :eval_template_module, XipeTotec.Repl.EvalTemplate)
+
+    entries =
+      for e <- Evaluator.planned_entries(book, pass_id, eval_opts) do
+        %{call: e.call_id, code: template.build(e), refs: for({:in_plan, %{ref: ref}} <- e.inputs, do: ref), timeout_ms: e.limits.timeout}
+      end
+
+    inner = Keyword.get(eval_opts, :sender, XipeTotec.Repl.Sender.Direct)
+
+    case Record.begin(dir, %{pass: pass_id, language: language, project: root, kept: kept}, entries, inner) do
+      {:ok, _path} -> {:ok, Keyword.put(eval_opts, :sender, Record)}
+      {:error, reason} -> {:error, "cannot write in #{dir} (#{inspect(reason)})"}
+    end
+  end
+
+  defp close_record({nil, _, _}, _result), do: :ok
+
+  defp close_record(_record, result) do
+    alias XipeTotec.Repl.Sender.Record
+
+    case result do
+      {:ok, _book, results} -> Record.finish(:ok, results)
+      {:error, :cancelled} -> Record.finish(:cancelled, nil)
+      {:error, reason} -> Record.finish(:failed, failure_message(reason))
+    end
+  end
 
   # The REPL side of one language's pass: the
   # language must be registered in info.json, and its `Repl.Language`
@@ -422,7 +480,7 @@ defmodule XipeTotec.Runner do
   # for the build tool the surface table found. Adapter modules or
   # `:launch_opts` a caller already put in `opts` win (the CLI's `--mix`
   # passes `launch_opts: []`; tests pass a fake `:sender` the same way).
-  # Returns `{:ok, opts, cleanup, env_status}` -- `cleanup` removes whatever
+  # Returns `{:ok, opts, cleanup, env_status, kept}` -- `kept`: the paths `cleanup` removes; `cleanup` removes whatever
   # the boot needed (scripts-mode's sanitized temp dir) once the pass is
   # over; `env_status` is ProjectEnv's for the project's environment, which
   # the REPL is started in (added to launch_opts' :env).
@@ -433,12 +491,22 @@ defmodule XipeTotec.Runner do
          :ok <- evaluated(mod, name) do
       build_tool = Enum.find_value(rows, &(&1["language"] == name && &1["build_tool"]))
 
-      {launch_opts, cleanup} =
+      {launch_opts, cleanup, kept} =
         if Keyword.has_key?(opts, :launch_opts) do
-          {Keyword.fetch!(opts, :launch_opts), fn -> :ok end}
+          {Keyword.fetch!(opts, :launch_opts), fn -> :ok end, []}
         else
           files = for sheet <- Project.sheets_in(rows), sheet.language == name, do: sheet.path
-          mod.launch_opts(root, build_tool, files)
+
+          # a recorded pass makes its temporary directories in the record's
+          # work directory, kept with the record (D-eval-record)
+          work =
+            if dir = Keyword.get(opts, :record),
+              do: Path.join(dir, XipeTotec.Records.id(Keyword.fetch!(opts, :pass_id), name) <> ".work")
+
+          case XipeTotec.Repl.TempRoot.within(work, fn -> mod.launch_opts(root, build_tool, files) end) do
+            {launch_opts, cleanup} -> {launch_opts, cleanup, []}
+            {_launch_opts, _cleanup, _kept} = three -> three
+          end
         end
 
       adapter = mod.adapter()
@@ -454,7 +522,7 @@ defmodule XipeTotec.Runner do
         |> Keyword.put_new(:scan_module, adapter.scan)
         |> Keyword.put_new(:field_drip_module, adapter.field_drip)
 
-      {:ok, opts, cleanup, env_status}
+      {:ok, opts, cleanup, env_status, kept}
     end
   end
 

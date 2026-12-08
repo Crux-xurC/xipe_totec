@@ -56,7 +56,7 @@ defmodule ReplLiveScalaTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: node_id, args: args})
       end)
 
-    {launch_opts, cleanup} = Scala.launch_opts(dir, tool, files)
+    {launch_opts, cleanup, _kept} = Scala.launch_opts(dir, tool, files)
 
     try do
       {:ok, book, results} =

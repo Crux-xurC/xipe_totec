@@ -184,7 +184,7 @@ defmodule ScalaAdapterTest do
       File.mkdir_p!(root)
 
       try do
-        {opts, cleanup} = Scala.launch_opts(root, nil, ["b.sc", "src/A.scala", "a.sc"])
+        {opts, cleanup, _kept} = Scala.launch_opts(root, nil, ["b.sc", "src/A.scala", "a.sc"])
         assert opts[:scripts] == ["a.sc", "b.sc"]
         assert File.exists?(opts[:script])
         cleanup.()

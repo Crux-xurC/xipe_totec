@@ -131,7 +131,7 @@ defmodule CSharpAdapterTest do
     end
 
     test "launch_opts writes the start script, the init file and the seam's project in a temp dir the cleanup removes" do
-      {opts, cleanup} = CSharp.launch_opts(@fixture_dir, "dotnet", ["src/Calc.cs"])
+      {opts, cleanup, _kept} = CSharp.launch_opts(@fixture_dir, "dotnet", ["src/Calc.cs"])
       dir = Path.dirname(opts[:script])
       text = File.read!(opts[:script])
       assert text =~ "dotnet build '#{Path.join(@fixture_dir, "CsharpSample.csproj")}'"

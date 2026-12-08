@@ -81,7 +81,7 @@ defmodule OcamlAdapterTest do
     assert Ocaml.repl() == "ocaml"
     assert [%{"name" => "dune", "markers" => ["dune-project"]}] = Ocaml.build_tools()
 
-    {[init: init], cleanup} = Ocaml.launch_opts(@fixture_dir, nil, ["area.ml", "geometry.ml"])
+    {[init: init], cleanup, _kept} = Ocaml.launch_opts(@fixture_dir, nil, ["area.ml", "geometry.ml"])
     assert File.read!(init) =~ Path.join(@fixture_dir, "geometry.ml")
     cleanup.()
     refute File.exists?(Path.dirname(init))
@@ -111,7 +111,7 @@ defmodule OcamlAdapterTest do
     end
 
     test "launch_opts with dune: the project's dependencies and the aliases go into the init file" do
-      {[init: init], cleanup} = Ocaml.launch_opts(@dune_dir, "dune", @dune_files)
+      {[init: init], cleanup, _kept} = Ocaml.launch_opts(@dune_dir, "dune", @dune_files)
       text = File.read!(init)
       cleanup.()
       assert text =~ ~s|Embody.dune_deps #{Launch.string(@dune_dir)};;|

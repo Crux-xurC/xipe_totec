@@ -53,7 +53,7 @@ defmodule ReplLiveCSharpTest do
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: node_id, args: args})
       end)
 
-    {launch_opts, cleanup} = CSharp.launch_opts(dir, "dotnet", ["src/Calc.cs"])
+    {launch_opts, cleanup, _kept} = CSharp.launch_opts(dir, "dotnet", ["src/Calc.cs"])
 
     try do
       Evaluator.run_pass(book, "pass1",
