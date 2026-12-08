@@ -12,6 +12,11 @@ and anykey.
 
 **Decided** (2026-09-16, the minimal rule of rev.2's fix E):
 
+- **IDs are made in order** (2026-12-08, crux): a ULID is a 48-bit millisecond timestamp, a 16-bit sequence and 64 random bits, so ids
+  made in one BEAM sort in the order they were made, also within one millisecond. A pass evaluates its rows in id order, so rows added by
+  one `xipe do` chain are evaluated in the order they were added (before, rows made in the same millisecond came in no set order: the
+  F# + C check of D-eval-record ran them out of order). Ids made in the same millisecond by two processes (the CLI and the server) are still
+  in no set order. Not chosen: an index beside the id (a second key to keep in step)
 - **IDs are surrogate keys** (ULIDs, `lib/id.exs`), names are natural keys (P3). A project's id in the registry is something else: a
   3-digit number a person types back (D-workspace)
 - **A rescan keeps an id only on an exact match**: a sheet by `path`; a node by `module`, `name` and `anykey` (Elixir's arity). Without

@@ -1059,6 +1059,30 @@ written per language and not converted yet) ([D-languages-per-pass](verification
 - A name two files define (Go's `name_linux.go` / `name_windows.go`, PHP's guarded `if (!function_exists(…))` helpers) is one card, the
   first file's; `scan/run`'s `link_failures` names both places
 
+### 9.10 C — in F# Interactive, through a seam (2026-12-08)
+
+([D-c-adapter](verification/lib-repl-language-c.exs.md#d-c-adapter))
+
+- `.c` files are scanned by clang (`clang` must be in the target's environment) and evaluated in F#'s window: F# Interactive with
+  `embody.fsx` and C's seam `embody.c.fsx` (both from embody; one of another protocol stops the start at once). `dotnet` and `clang`
+  (with its compiler-rt: ASan's runtime) are needed. The project's own flags (`-Iinclude`, `-DX=1`) go one a line in
+  `compile_flags.txt` at the root, clang's own convention
+- At each pass every C file (not under a hidden directory or `build/`) is built into one shared library in a temp dir, with ASan, UBSan
+  and LLVM's coverage; nothing is written into the target. A build error stops the start with clang's first messages
+- A module is the file's path without `.c` (`src/calc`); address a function as `module=src/calc name=add`. A node is labelled with its
+  type as clang spells it (`int64_t (int64_t, int64_t)`). `static` functions are `private`. Rows are functions whose parameters and
+  return are integers, `float`, `double` or `bool` by value (`void` as the return); `row/add` refuses the others with the reason
+  (pointers, structs, arrays, variadics), and constructors (`__attribute__((constructor))`, also named in `scan/run`'s `link_failures`)
+- A row's arguments are F# expressions: `args=["1","2"]`, `args=["0.5"]`, `args=["true"]`, a reference `⟦a⟧`. The value is shown as F#
+  shows the value the C value becomes: `3L` for an `int64_t`, `0.05` for a `double`, `()` for `void`
+- **The library is loaded afresh for every row**: C's global variables start over each row, and the library's constructors run each time
+- UBSan's report (an overflowing shift, a signed overflow …) makes the row `crash sanitizer: src/calc.c:19:36: runtime error: …`. A
+  segfault or ASan's report (a buffer overflow, a use after free) ends the REPL: the row is `session_hung` at once and the rest `aborted`.
+  `eval --record` keeps what is needed for a tool to evaluate on (ecdysis)
+- A C function that does not return cannot be stopped: the row is a `timeout` and the session is started again for the rest
+- Not supported: pointers, arrays, structs, strings, callbacks, variadic functions, functions defined in headers, C++; a project whose C
+  files do not link into one library (several `main`, the same name twice); platforms other than Linux x86-64
+
 ## 10. Environment variables
 
 | Variable | Meaning |

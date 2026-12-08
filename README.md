@@ -37,10 +37,10 @@ These are ways to use the same three things — rows, classes and callers; more 
 
 | Evaluated | Scanned only (cards and callers) |
 |---|---|
-| Elixir (mix or scripts), OCaml (dune), Haskell (cabal, stack), Python (uv, poetry, pip), F# and C# (dotnet), Scala 3 (sbt, scala-cli), Java (maven) | JavaScript, TypeScript, Go, PHP |
+| Elixir (mix or scripts), OCaml (dune), Haskell (cabal, stack), Python (uv, poetry, pip), F# and C# (dotnet), C (clang), Scala 3 (sbt, scala-cli), Java (maven) | JavaScript, TypeScript, Go, PHP |
 
 Every language but Elixir is evaluated through [embody](https://github.com/Crux-xurC/embody), a separate repository cloned next to this
-one. C# is called from F# Interactive and Java from Scala's REPL, so their arguments are written in F# and in Scala.
+one. C# and C are called from F# Interactive and Java from Scala's REPL, so their arguments are written in F# and in Scala.
 
 ## Before you use it
 

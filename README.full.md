@@ -12,7 +12,7 @@ new skins.
 
 Written in Elixir. Application `:xipe_totec`, module `XipeTotec`, CLI command `xipe`. It works on its own from the command line;
 [tezcatl](https://github.com/Crux-xurC/tezcatl), a browser-side development environment in a separate repository, can be its window
-(see "With tezcatl" below). OCaml, Haskell, Python, F#, C#, Scala and Java evaluation use [embody](https://github.com/Crux-xurC/embody), also a separate repository.
+(see "With tezcatl" below). OCaml, Haskell, Python, F#, C#, C, Scala and Java evaluation use [embody](https://github.com/Crux-xurC/embody), also a separate repository.
 
 ---
 
@@ -81,6 +81,7 @@ What is promised to work, and what happens outside the promise, is in [`document
   Linux x86_64.
 - **Scala and Java: build the project once yourself, online, before the first evaluation** (`sbt compile`, `scala-cli compile .`,
   `mvn compile`): nothing is fetched while evaluating, and with the build tool's cache empty the rows fail with `Error downloading …`.
+- For **C** projects: `clang` (with ASan's runtime) and `dotnet` (C is evaluated in F# Interactive) in the target's environment, and embody as below (C's seam `embody.c.fsx`: `EmbodyC.protocol`; this xipe_totec: 1).
 - For **OCaml**, **Haskell**, **Python**, **F#**, **C#**, **Scala 3** and **Java** projects: `ocaml` / `ghci` / `python3` (or the project's `.venv`) / `dotnet` (F# and C#; C# is evaluated in F# Interactive) / `scala` with `sbt` or `scala-cli` / `java`, `javac`, `mvn` and `scala` (Java is evaluated in Scala's REPL) in the target's environment (a flake, direnv or mise declared in
   `project_env.json`, or on `PATH`), and [embody](https://github.com/Crux-xurC/embody) cloned next to this repository (or
   `XIPE_TOTEC_EMBODY_DIR` pointing at it). Update the two together: an adapter speaks to its embody file by a protocol, and an
@@ -96,7 +97,7 @@ What is promised to work, and what happens outside the promise, is in [`document
 
 ```
 git clone https://github.com/Crux-xurC/xipe_totec.git
-git clone https://github.com/Crux-xurC/embody.git        # only for OCaml / Haskell / Python / F# / C# / Scala / Java; update it with xipe_totec
+git clone https://github.com/Crux-xurC/embody.git        # only for OCaml / Haskell / Python / F# / C# / C / Scala / Java; update it with xipe_totec
 cd xipe_totec
 nix develop                                             # gives the `xipe` command
 
@@ -180,7 +181,7 @@ Hex packages it uses (cowboy, gun, erlexec …) come from `nix/relay-packages.ni
 ## How far it works now
 
 As of 2026-11-21, all 63 files and 694 cases of `./test/run.sh` pass. Apart from them there are tests that start real REPLs
-(`test/live/`: `iex` 12, `ocaml` 6, `ghci` 7, `python3` 5, `dotnet fsi` 11, C# through `dotnet fsi` 4, Scala's REPL 10, Java through Scala's REPL 7, Go's and PHP's maps 4; the OCaml, Haskell, Python, F#, C#, Scala, Java, Go and PHP ones are skipped when their system is not on PATH).
+(`test/live/`: `iex` 12, `ocaml` 6, `ghci` 7, `python3` 5, `dotnet fsi` 11, C# through `dotnet fsi` 4, C through `dotnet fsi` 4, Scala's REPL 10, Java through Scala's REPL 7, Go's and PHP's maps 4; the OCaml, Haskell, Python, F#, C#, C, Scala, Java, Go and PHP ones are skipped when their system is not on PATH).
 
 **From the CLI, scan → making calc rows → real evaluation → persisting the results works end to end for Elixir projects.** OCaml
 (`.ml`) works the same way; for dune projects the libraries depended on are loaded from `dune ocaml top`
@@ -193,7 +194,10 @@ without its top-level statements through `embody.py`
 ([D-fsharp-adapter](document/verification/lib-repl-language-fsharp.exs.md#d-fsharp-adapter)). So does C# (`.cs`): projects built by
 `dotnet build`, public static methods called in F# Interactive (F#'s window: the arguments are F#) through `embody.fsx` and C#'s seam
 `embody.cs` (`Task`s awaited, records written as their constructor's call, failures in C#'s terms), read as text
-([D-csharp-adapter](document/verification/lib-repl-language-csharp.exs.md#d-csharp-adapter)). So does Java (`.java`): maven projects
+([D-csharp-adapter](document/verification/lib-repl-language-csharp.exs.md#d-csharp-adapter)). So does C (`.c`): every file built by
+clang into one library with ASan, UBSan and coverage, functions of integers, floating point and bool called in F# Interactive through
+`embody.fsx` and C's seam `embody.c.fsx` (the library loaded afresh for every row, UBSan's report the row's error, a crash the REPL's
+end), read by clang's AST ([D-c-adapter](document/verification/lib-repl-language-c.exs.md#d-c-adapter)). So does Java (`.java`): maven projects
 compiled offline, public static methods called in Scala's REPL (Scala's window: the arguments are Scala) through `embody.scala` and
 Java's seam `embody.java` (futures awaited, records and `java.util` values written as their constructors, failures in Java's terms), read
 by the JDK's own parser ([D-java-adapter](document/verification/lib-repl-language-java.exs.md#d-java-adapter)). So does Scala 3 (`.scala`, `.sc`): the class path and
@@ -250,7 +254,7 @@ Several projects can be handled. Once `xipe choice project` chooses the target, 
 (`tables/project/<id>_<name>/book.jsonl`).
 
 **What is in progress is more languages.** The table that decides language, REPL and build tool (`SurfaceTable`) is in place, with
-Elixir (+ mix), OCaml (+ dune), Haskell (+ stack, cabal), Python (+ uv, poetry, pip), F# (+ dotnet), C# (+ dotnet, evaluated in F# Interactive), Scala 3 (+ sbt, scala-cli) and Java (+ maven, evaluated in Scala's REPL). JavaScript, TypeScript, Go (+ go) and PHP (+ composer) are in it as maps only (scanned, not evaluated; Go and PHP read by their own parsers). That completes the languages for now; what is left to the users (evaluating Go and PHP, Rust alone, gradle …) is in [`document/evolving.md`](document/evolving.md) §8.
+Elixir (+ mix), OCaml (+ dune), Haskell (+ stack, cabal), Python (+ uv, poetry, pip), F# (+ dotnet), C# (+ dotnet, evaluated in F# Interactive), C (evaluated in F# Interactive, built with the sanitizers), Scala 3 (+ sbt, scala-cli) and Java (+ maven, evaluated in Scala's REPL). JavaScript, TypeScript, Go (+ go) and PHP (+ composer) are in it as maps only (scanned, not evaluated; Go and PHP read by their own parsers). That completes the languages for now; what is left to the users (evaluating Go and PHP, Rust alone, gradle …) is in [`document/evolving.md`](document/evolving.md) §8.
 
 ---
 

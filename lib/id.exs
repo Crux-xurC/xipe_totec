@@ -16,15 +16,57 @@ defmodule XipeTotec.Id do
 
   @doc """
   A 26-character Crockford-base32 ULID: 48-bit millisecond timestamp
-  (10 chars) followed by 80 bits of randomness (16 chars). Same-millisecond
-  IDs are not made monotonic against each other -- only the millisecond
-  timestamp orders them.
+  (10 chars), then 80 bits made of a 16-bit sequence and 64 bits of
+  randomness (16 chars).
+
+  Monotonic within this BEAM: the sequence counts the ids made in the
+  same millisecond, so ids sort in the order they were made -- rows added
+  by one `xipe do` chain are evaluated in that order (a pass runs its rows
+  in id order). Past 65,535 in one millisecond the sequence carries into
+  the timestamp, a millisecond early. Ids made in the same millisecond by
+  two processes (the CLI and the server) are still in no set order.
   """
   def ulid(now_ms \\ System.system_time(:millisecond)) do
-    encode(now_ms, 10) <> encode(random_80(), 16)
+    {ms, seq} = next(now_ms)
+    encode(ms, 10) <> encode(seq <<< 64 ||| random_64(), 16)
   end
 
-  defp random_80, do: :rand.uniform(1 <<< 80) - 1
+  defp random_64, do: :rand.uniform(1 <<< 64) - 1
+
+  # one integer, ms <<< 16 ||| seq, moved forward atomically: the same
+  # millisecond (or an earlier one: the clock stepped back) takes the next
+  # sequence, a later one starts at 0
+  defp next(now_ms) do
+    ref = counter()
+    loop(ref, :atomics.get(ref, 1), now_ms <<< 16)
+  end
+
+  defp loop(ref, old, fresh) do
+    new = if fresh > old, do: fresh, else: old + 1
+
+    case :atomics.compare_exchange(ref, 1, old, new) do
+      :ok -> {new >>> 16, new &&& 0xFFFF}
+      actual -> loop(ref, actual, fresh)
+    end
+  end
+
+  defp counter do
+    case :persistent_term.get(__MODULE__, nil) do
+      nil ->
+        ref = :atomics.new(1, signed: false)
+        # two processes racing here: the first one put is kept
+        :global.trans({__MODULE__, self()}, fn ->
+          case :persistent_term.get(__MODULE__, nil) do
+            nil -> :persistent_term.put(__MODULE__, ref) && ref
+            kept -> kept
+          end
+        end)
+        :persistent_term.get(__MODULE__)
+
+      ref ->
+        ref
+    end
+  end
 
   defp encode(n, len) do
     for i <- (len - 1)..0//-1, into: "" do

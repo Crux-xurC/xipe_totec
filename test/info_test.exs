@@ -34,11 +34,12 @@ defmodule InfoTest do
       %{"name" => "npm", "markers" => ["package-lock.json", "package.json"]}
     ]
 
-    assert refreshed["languages"] == ["csharp", "elixir", "fsharp", "go", "haskell", "java", "javascript", "ocaml", "php", "python", "scala", "typescript"]
+    assert refreshed["languages"] == ["c", "csharp", "elixir", "fsharp", "go", "haskell", "java", "javascript", "ocaml", "php", "python", "scala", "typescript"]
 
     assert refreshed["extensions"] == %{
              "ex" => ["elixir"],
              "exs" => ["elixir"],
+             "c" => ["c"],
              "cs" => ["csharp"],
              "fs" => ["fsharp"],
              "go" => ["go"],
@@ -63,6 +64,8 @@ defmodule InfoTest do
     # each language's REPL (none: a map-only language) and build-tool priority list
     assert refreshed["language_repls"] == %{
              "elixir" => "iex",
+             # C's window is F#'s too (D-c-adapter)
+             "c" => "fsi",
              # C#'s window is F#'s (evolving.md §4.4)
              "csharp" => "fsi",
              "fsharp" => "fsi",
@@ -81,6 +84,7 @@ defmodule InfoTest do
 
     assert refreshed["build_tools"] == %{
              "elixir" => [%{"name" => "mix", "markers" => ["mix.exs"]}],
+             "c" => [],
              "csharp" => [%{"name" => "dotnet", "markers" => ["*.csproj", "*.sln", "*.slnx"]}],
              "fsharp" => [%{"name" => "dotnet", "markers" => ["*.fsproj", "*.sln", "*.slnx"]}],
              "haskell" => [

@@ -23,4 +23,21 @@ defmodule IdTest do
     ids = for _ <- 1..1_000, do: Id.ulid()
     assert length(Enum.uniq(ids)) == 1_000
   end
+
+  test "ids made in the same millisecond sort in the order they were made, also from several processes" do
+    ids = for _ <- 1..500, do: Id.ulid(5_000)
+    assert ids == Enum.sort(ids)
+    assert length(Enum.uniq(ids)) == 500
+
+    many = 1..8 |> Task.async_stream(fn _ -> for _ <- 1..200, do: Id.ulid(6_000) end) |> Enum.flat_map(fn {:ok, l} -> l end)
+    assert length(Enum.uniq(many)) == 1_600
+    assert hd(Enum.sort(many)) > List.last(ids)
+  end
+
+  test "a clock that steps back does not make an id sort before an earlier one" do
+    a = Id.ulid(9_000_000)
+    b = Id.ulid(8_000_000)
+    assert a < b
+  end
+
 end
