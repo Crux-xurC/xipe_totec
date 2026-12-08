@@ -81,7 +81,7 @@ What is promised to work, and what happens outside the promise, is in [`document
   Linux x86_64.
 - **Scala and Java: build the project once yourself, online, before the first evaluation** (`sbt compile`, `scala-cli compile .`,
   `mvn compile`): nothing is fetched while evaluating, and with the build tool's cache empty the rows fail with `Error downloading …`.
-- For **C** projects: `clang` (with ASan's runtime) and `dotnet` (C is evaluated in F# Interactive) in the target's environment, and embody as below (C's seam `embody.c.fsx`: `EmbodyC.protocol`; this xipe_totec: 1).
+- For **C** projects: `clang` (with ASan's runtime) and `dotnet` (C is evaluated in F# Interactive) in the target's environment, and embody as below (C's seam `embody.c.fsx`: `EmbodyC.protocol`; this xipe_totec: 2).
 - For **OCaml**, **Haskell**, **Python**, **F#**, **C#**, **Scala 3** and **Java** projects: `ocaml` / `ghci` / `python3` (or the project's `.venv`) / `dotnet` (F# and C#; C# is evaluated in F# Interactive) / `scala` with `sbt` or `scala-cli` / `java`, `javac`, `mvn` and `scala` (Java is evaluated in Scala's REPL) in the target's environment (a flake, direnv or mise declared in
   `project_env.json`, or on `PATH`), and [embody](https://github.com/Crux-xurC/embody) cloned next to this repository (or
   `XIPE_TOTEC_EMBODY_DIR` pointing at it). Update the two together: an adapter speaks to its embody file by a protocol, and an

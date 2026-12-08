@@ -10,13 +10,16 @@ defmodule XipeTotec.Repl.C.Launch do
   The REPL is started as `sh <start script>` (`start_script/1`, written by
   `Repl.Language.C.launch_opts/3` into a temp dir removed after the pass).
   The script first checks embody (`embody.fsx`, `embody.c.fsx` speaking
-  protocol 1, `embody.c.hooks.c`) and `clang` on `PATH`; otherwise the
+  protocol 2, `embody.c.hooks.c`) and `clang` on `PATH`; otherwise the
   start ends at once, naming what is missing. The first time, it then
   builds one shared library, `lib.so`, from every C file of the target and
   `embody.c.hooks.c`, with clang:
 
       -O0 -g -fPIC -shared -fsanitize=address,undefined -shared-libasan
-      -fprofile-instr-generate -fcoverage-mapping <compile_flags.txt>
+      -fprofile-instr-generate -fcoverage-mapping -fno-wrapv <compile_flags.txt>
+
+  (`-fno-wrapv`: nixpkgs' clang adds `-fwrapv` by its hardening, which makes
+  signed overflow defined, so UBSan would not check it.)
 
   A build that fails ends the start, with the start of clang's messages.
   It then `exec`s `dotnet fsi --quiet --use:<init file>` with ASan's runtime
@@ -40,13 +43,13 @@ defmodule XipeTotec.Repl.C.Launch do
   alias XipeTotec.Repl.FSharp.Launch, as: FSharp
 
   # `EmbodyC.protocol` in the embody.c.fsx this adapter speaks to
-  @protocol 1
+  @protocol 2
 
   # the exit code of a process a sanitizer ended (ASan's `exitcode`)
   @sanitizer_exit 86
 
   @flags ~w(-O0 -g -fPIC -shared -fsanitize=address,undefined -shared-libasan -fprofile-instr-generate -fcoverage-mapping
-            -Wno-unused-command-line-argument)
+            -fno-wrapv -Wno-unused-command-line-argument)
 
   @doc "The protocol this adapter speaks (`EmbodyC.protocol`)."
   @spec protocol() :: pos_integer()

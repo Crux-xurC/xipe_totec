@@ -1076,7 +1076,8 @@ written per language and not converted yet) ([D-languages-per-pass](verification
 - A row's arguments are F# expressions: `args=["1","2"]`, `args=["0.5"]`, `args=["true"]`, a reference `⟦a⟧`. The value is shown as F#
   shows the value the C value becomes: `3L` for an `int64_t`, `0.05` for a `double`, `()` for `void`
 - **The library is loaded afresh for every row**: C's global variables start over each row, and the library's constructors run each time
-- UBSan's report (an overflowing shift, a signed overflow …) makes the row `crash sanitizer: src/calc.c:19:36: runtime error: …`. A
+- UBSan's report (an overflowing shift, a signed overflow — checked: the build adds `-fno-wrapv`, which nixpkgs' clang would otherwise
+  turn off …) makes the row `crash sanitizer: src/calc.c:19:36: runtime error: …`. A
   segfault or ASan's report (a buffer overflow, a use after free) ends the REPL: the row is `session_hung` at once and the rest `aborted`.
   `eval --record` keeps what is needed for a tool to evaluate on (ecdysis)
 - A C function that does not return cannot be stopped: the row is a `timeout` and the session is started again for the rest

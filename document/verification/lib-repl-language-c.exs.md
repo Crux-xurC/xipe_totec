@@ -23,11 +23,18 @@ D-eval-record ([`lib/repl/sender_record.exs`](lib-repl-sender_record.exs.md))
   to its parameter's type (`1` is taken for an `int64_t` or a `double`); the value is the F# value the C value becomes (`int64`, `float`,
   `bool`, `unit` for `void`), so `display`, `repr` and `compare` are F#'s
 - **The signature is the node's `anykey`**: clang's spelling of the function's type, typedef names kept (`int64_t (int64_t, int64_t)`),
-  as the scanner gives it. Taken: integers, `float`, `double`, `bool` by value, `void` as the return (`Repl.C.EvalTemplate.signature/1`,
+  as the scanner gives it. Taken: integers, `float`, `double`, `bool` by value, `void` as the return (`Repl.C.EvalTemplate.signature/2`,
   the same table as the seam's). Any other function is a node with a `refusal` (`row/add` refuses it with the reason)
+- **Outputs** (2026-12-08, embody's protocol 2): a node marked `"out:<position>"` (D-node-marks) has that parameter, a pointer to a type
+  taken, as an output: the call is `EmbodyC.callOut<bool * int * int> … [ 2; 3 ] [| inputs |]`, the value the return and the outputs as an
+  F# tuple. It is the shape of the functions LLVM's code extractor makes from a region (Chicomecoatl's derivative: the values leaving the
+  region are outputs, a region with several exits returns which one it took); C's own scanner marks none, so a C function with pointer
+  parameters stays refused
 - **One library a pass, built by clang** from every C file of the project and embody's `embody.c.hooks.c`, in the temp dir, with
-  `-fsanitize=address,undefined -shared-libasan -fprofile-instr-generate -fcoverage-mapping` and the project's own flags from
-  `compile_flags.txt` (clang's own convention; the scanner reads it too). Nothing is written into the project
+  `-fsanitize=address,undefined -shared-libasan -fprofile-instr-generate -fcoverage-mapping -fno-wrapv` and the project's own flags
+  from `compile_flags.txt` (clang's own convention; the scanner reads it too). Nothing is written into the project. `-fno-wrapv`
+  (2026-12-08): nixpkgs' clang adds `-fwrapv` by its hardening (`strictoverflow`), which makes signed overflow defined, so UBSan did
+  not check it (found in Chicomecoatl's checks; a signed overflow is now the row's error)
 - **fsi runs under ASan's runtime**, preloaded (`LD_PRELOAD`) from the same clang (`-print-file-name`), on the `exec` of fsi only;
   `ASAN_OPTIONS=detect_leaks=0:exitcode=86` (86 is every sanitizer's exit code: they share one), `LLVM_PROFILE_FILE=/dev/null`
 - **The seam loads the library afresh for every row** (`NativeLibrary.Load` … `Free`): UBSan reports a place once a process, and the
@@ -84,5 +91,5 @@ D-eval-record ([`lib/repl/sender_record.exs`](lib-repl-sender_record.exs.md))
   (`twice 5` = `10L`)
 - Linux x86-64 only (ASan's runtime name, cdecl)
 - Tests: `test/c_adapter_test.exs` (the template, signatures, the start script, the scanner over hand-written JSON),
-  `test/live/repl_c_test.exs` (values, references, globals starting over, compare; UBSan per row; ASan's death; an `embody.c.fsx` of
+  `test/live/repl_c_test.exs` (values, references, globals starting over, compare; UBSan per row, signed overflow; outputs; ASan's death; an `embody.c.fsx` of
   another protocol)

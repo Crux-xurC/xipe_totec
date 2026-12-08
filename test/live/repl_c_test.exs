@@ -30,16 +30,24 @@ defmodule ReplLiveCTest do
     {:ok, dir: dir}
   end
 
-  # one pass over `calls`: {id, "module.name", args, signature}; the results by call id. A row already in
+  # one pass over `calls`: {id, "module.name", args, signature} or {…, marks}; the results by call id. A row already in
   # `book` keeps its value. `inspect`: a function given the temp dir before it is removed.
   defp run(dir, calls, book \\ Book.new(), inspect \\ fn _ -> :ok end) do
     book =
-      Enum.reduce(calls, book, fn {id, node, args, sig}, book ->
+      Enum.reduce(calls, book, fn call, book ->
+        {id, node, args, sig, marks} =
+          case call do
+            {id, node, args, sig} -> {id, node, args, sig, []}
+            {_, _, _, _, _} = c -> c
+          end
+
         [module, name] = String.split(node, ".")
         node_id = "n_#{node}"
 
         book =
-          Core.put_node(book, node_id, %{module: module, name: name, anykey: sig, shape: [length(args)], effect: "pure", effect_source: "user"})
+          Core.put_node(book, node_id, %{
+            module: module, name: name, anykey: sig, shape: [length(args)], marks: marks, effect: "pure", effect_source: "user"
+          })
 
         if Book.get(book, :calls, id), do: book, else: Core.add_call(book, id, %{node: node_id, args: args})
       end)
@@ -106,12 +114,16 @@ defmodule ReplLiveCTest do
     for id <- ~w(a t n h q s), do: assert(r[id].compare == "same", id)
   end
 
-  test "UBSan's report makes its row an error, each row's own; a signature the seam does not take is not sent", %{dir: dir} do
+  test "UBSan's report makes its row an error, each row's own (signed overflow too); a signature the seam does not take is not sent; outputs", %{dir: dir} do
     {_book, r} =
       run(dir, [
         {"u1", "src/calc.shift", ["1", "40"], "int (int, int)"},
         {"u2", "src/calc.shift", ["2", "41"], "int (int, int)"},
         {"p", "src/mem.length", [~s|"x"|], "size_t (const char *)"},
+        # signed overflow: checked (-fno-wrapv; nixpkgs' clang would make it defined)
+        {"ov", "src/calc.add32", ["2147483647", "1"], "int (int, int)"},
+        # outputs (embody's protocol 2): the inputs given, the outputs read back
+        {"dm", "src/mem.divmod", ["17", "5"], "void (int, int, int *, int *)", ["out:2", "out:3"]},
         {"ok", "src/calc.add", ["2", "2"], @i64}
       ])
 
@@ -120,6 +132,9 @@ defmodule ReplLiveCTest do
     assert {:error, "System.Exception: sanitizer: " <> e2} = r["u2"].outcome
     assert e2 =~ "shift exponent 41"
     assert {:error, "the call was not sent: the C type const char * is not taken" <> _} = r["p"].outcome
+    assert {:error, "System.Exception: sanitizer: " <> ov} = r["ov"].outcome
+    assert ov =~ "signed integer overflow: 2147483647 + 1"
+    assert {:ok, %{repr: "exact", type: "(int * int)", display: "(3, 2)"}} = r["dm"].outcome
     assert {:ok, %{display: "4L"}} = r["ok"].outcome
   end
 
@@ -144,13 +159,13 @@ defmodule ReplLiveCTest do
     File.mkdir_p!(old)
     real = XipeTotec.Repl.Embody.dir()
     for f <- ~w(embody.fsx embody.c.hooks.c), do: File.cp!(Path.join(real, f), Path.join(old, f))
-    File.write!(Path.join(old, "embody.c.fsx"), String.replace(File.read!(Path.join(real, "embody.c.fsx")), "let protocol = 1", "let protocol = 0"))
+    File.write!(Path.join(old, "embody.c.fsx"), String.replace(File.read!(Path.join(real, "embody.c.fsx")), "let protocol = 2", "let protocol = 0"))
     before = System.get_env("XIPE_TOTEC_EMBODY_DIR")
     System.put_env("XIPE_TOTEC_EMBODY_DIR", old)
 
     try do
       assert {:error, {:boot_failed, {:exited_before_ready, "1", reason}}} = run(dir, [{"a", "src/calc.add", ["1", "2"], @i64}])
-      assert reason == "embody.c.fsx at #{old}/embody.c.fsx does not speak protocol 1 (EmbodyC.protocol): update embody (git pull) to the one this Xipe Totec was made with"
+      assert reason == "embody.c.fsx at #{old}/embody.c.fsx does not speak protocol 2 (EmbodyC.protocol): update embody (git pull) to the one this Xipe Totec was made with"
     after
       if before, do: System.put_env("XIPE_TOTEC_EMBODY_DIR", before), else: System.delete_env("XIPE_TOTEC_EMBODY_DIR")
     end

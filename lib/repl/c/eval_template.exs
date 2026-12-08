@@ -15,7 +15,14 @@ defmodule XipeTotec.Repl.C.EvalTemplate do
   (bound in the init file). The arguments are F# expressions, each in
   parentheses; the seam converts each to its parameter's type, so `1` is
   taken for an `int64_t` or a `double`. A signature the seam does not take
-  (`fsharp_type/1`: pointers, structs, arrays) is not sent
+  (`fsharp_type/1`: pointers, structs, arrays) is not sent.
+
+  **Outputs**: a node marked `"out:<position>"` (D-node-marks; from 0) has
+  that parameter as an output, a pointer to a type taken: the call is the
+  seam's `EmbodyC.callOut<bool * int * int> … [ 2; 3 ] [| inputs |]`, and the
+  value the return and the outputs as an F# tuple (embody's protocol 2). The
+  arguments are the inputs only. LLVM's code extractor makes functions of
+  this shape (Chicomecoatl's derivative); C's own scanner marks none
   ([D-c-adapter](../../../document/verification/lib-repl-language-c.exs.md#d-c-adapter)).
   """
 
@@ -40,7 +47,7 @@ defmodule XipeTotec.Repl.C.EvalTemplate do
 
   @spec build(map()) :: String.t()
   def build(entry) do
-    case signature(Map.get(entry, :anykey)) do
+    case signature(Map.get(entry, :anykey), outputs(entry)) do
       {:ok, _, _} -> FSharp.build(entry, &call_expression/1)
       {:error, reason} -> "Embody.fail #{Launch.string(entry.call_id)} #{Launch.string("the call was not sent: " <> reason)};;\n"
     end
@@ -49,33 +56,70 @@ defmodule XipeTotec.Repl.C.EvalTemplate do
   @doc "The call as fsi compiles it: `EmbodyC.call<T> \"<id>\" xt_c_lib \"<signature>\" \"<name>\" [| box (a); … |]`."
   @spec call_expression(map()) :: String.t()
   def call_expression(%{call_id: id, name: name, args: args} = entry) do
-    {:ok, ret, _} = signature(Map.get(entry, :anykey))
+    outs = outputs(entry)
+    {:ok, value, _} = signature(Map.get(entry, :anykey), outs)
     boxed = Enum.map_join(args, "; ", &"box (#{&1})")
+    common = "#{Launch.string(id)} xt_c_lib #{Launch.string(entry.anykey)} #{Launch.string(name)}"
 
-    "EmbodyC.call<#{ret}> #{Launch.string(id)} xt_c_lib #{Launch.string(entry.anykey)} #{Launch.string(name)} [| #{boxed} |]"
+    case outs do
+      [] -> "EmbodyC.call<#{value}> #{common} [| #{boxed} |]"
+      _ -> "EmbodyC.callOut<#{value}> #{common} [ #{Enum.join(outs, "; ")} ] [| #{boxed} |]"
+    end
+  end
+
+  @doc "The output positions a node's marks name (`\"out:2\"`), sorted."
+  @spec outputs(map()) :: [non_neg_integer()]
+  def outputs(entry) do
+    for("out:" <> n <- Map.get(entry, :marks) || [], {i, ""} <- [Integer.parse(n)], do: i) |> Enum.sort()
   end
 
   @doc """
-  A function type as clang spells it (`int64_t (int64_t, int64_t)`): the
-  F# type of its return (`unit` for `void`) and of its parameters, or why
-  the seam does not take it.
+  A function type as clang spells it (`int64_t (int64_t, int64_t)`), with
+  the parameters at `outs` outputs (pointers): the F# type of the call's
+  value (the return, `unit` for `void`; with outputs, the return and the
+  outputs as a tuple, `bool * int * int`) and of its inputs, or why the seam
+  does not take it.
   """
-  @spec signature(term()) :: {:ok, String.t(), [String.t()]} | {:error, String.t()}
-  def signature(spelling) when is_binary(spelling) do
+  @spec signature(term(), [non_neg_integer()]) :: {:ok, String.t(), [String.t()]} | {:error, String.t()}
+  def signature(spelling, outs \\ [])
+
+  def signature(spelling, outs) when is_binary(spelling) do
     with [_, ret, params] <- Regex.run(~r/\A\s*([^(]+?)\s*\((.*)\)\s*\z/s, spelling),
          params = String.trim(params),
          params = if(params in ["", "void"], do: [], else: Enum.map(String.split(params, ","), &String.trim/1)),
          false <- "..." in params and {:error, "a variadic function (…) is not called"},
-         {:ok, ret} <- if(ret == "void", do: {:ok, "unit"}, else: fsharp_type(ret)),
-         {:ok, ps} <- all(params) do
-      {:ok, ret, ps}
+         false <- Enum.find(outs, &(&1 >= length(params))) |> then(&(&1 != nil and {:error, "no parameter #{&1} to be an output"})),
+         {:ok, ret} <- if(ret == "void", do: {:ok, nil}, else: fsharp_type(ret)),
+         {:ok, inputs} <- all(for({p, i} <- Enum.with_index(params), i not in outs, do: p)),
+         {:ok, outputs} <- all_outputs(for({p, i} <- Enum.with_index(params), i in outs, do: p)) do
+      value =
+        case Enum.reject([ret | outputs], &is_nil/1) do
+          [] -> "unit"
+          [one] -> one
+          many -> Enum.join(many, " * ")
+        end
+
+      {:ok, value, inputs}
     else
       {:error, _} = e -> e
       _ -> {:error, "not a function type: #{spelling}"}
     end
   end
 
-  def signature(other), do: {:error, "no C signature: #{inspect(other)}"}
+  def signature(other, _outs), do: {:error, "no C signature: #{inspect(other)}"}
+
+  # an output is a pointer to a type taken
+  defp all_outputs(params) do
+    Enum.reduce_while(params, {:ok, []}, fn p, {:ok, acc} ->
+      with "*" <- String.last(String.trim(p)),
+           {:ok, t} <- fsharp_type(String.slice(String.trim(p), 0..-2//1)) do
+        {:cont, {:ok, acc ++ [t]}}
+      else
+        {:error, _} = e -> {:halt, e}
+        _ -> {:halt, {:error, "the output #{String.trim(p)} is not a pointer"}}
+      end
+    end)
+  end
 
   defp all(params) do
     Enum.reduce_while(params, {:ok, []}, fn p, {:ok, acc} ->

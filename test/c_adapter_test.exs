@@ -44,6 +44,17 @@ defmodule CAdapterTest do
       assert {:error, "a variadic function" <> _} = EvalTemplate.signature("int (int, ...)")
       assert {:error, _} = EvalTemplate.signature(nil)
     end
+
+    test "outputs: the parameters the node's marks name, read back; the value the return and the outputs" do
+      sig = "bool (int, int, int *, int *)"
+      assert EvalTemplate.signature(sig, [2, 3]) == {:ok, "bool * int * int", ["int", "int"]}
+      assert EvalTemplate.signature("void (int, int *)", [1]) == {:ok, "int", ["int"]}
+      assert {:error, "the output int is not a pointer"} = EvalTemplate.signature("void (int, int)", [1])
+      assert {:error, "no parameter 4 to be an output"} = EvalTemplate.signature(sig, [4])
+
+      text = EvalTemplate.build(%{call_id: "x", module: "m", name: "f.r", args: ["20", "3"], anykey: sig, marks: ["out:3", "out:2"], limits: @limits})
+      assert text =~ ~s{EmbodyC.callOut<bool * int * int> "x" xt_c_lib "bool (int, int, int *, int *)" "f.r" [ 2; 3 ] [| box (20); box (3) |]}
+    end
   end
 
   describe "the start" do
@@ -51,7 +62,8 @@ defmodule CAdapterTest do
       script =
         Launch.start_script(sources: ["/p/src/a.c"], compile_flags: ["-Iinclude"], lib: "/t/lib.so", dir: "/t", log: "/t/build.log", init: "/t/init.fsx")
 
-      assert script =~ "does not speak protocol 1 (EmbodyC.protocol)"
+      assert script =~ "does not speak protocol 2 (EmbodyC.protocol)"
+      assert script =~ "'-fno-wrapv'"
       assert script =~ "command -v clang"
       assert script =~ "clang '-O0' '-g' '-fPIC' '-shared' '-fsanitize=address,undefined' '-shared-libasan'"
       assert script =~ "'-Iinclude' -o '/t/lib.so' '/p/src/a.c' "

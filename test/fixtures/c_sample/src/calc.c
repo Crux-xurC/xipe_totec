@@ -20,3 +20,5 @@ int shift(int a, int b) { return a << b; }
 
 static int counter = 0;
 int bump(void) { return ++counter; }
+
+int add32(int a, int b) { return a + b; }

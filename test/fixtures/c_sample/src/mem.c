@@ -17,3 +17,8 @@ int64_t sum3(int64_t a, int64_t b, int64_t c) { return add(add(a, b), c); }
 
 static void announce(void) __attribute__((constructor));
 static void announce(void) {}
+
+void divmod(int a, int b, int *q, int *r) {
+  *q = a / b;
+  *r = a % b;
+}
