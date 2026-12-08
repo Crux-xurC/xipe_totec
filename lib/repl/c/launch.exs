@@ -49,7 +49,7 @@ defmodule XipeTotec.Repl.C.Launch do
   @sanitizer_exit 86
 
   @flags ~w(-O0 -g -fPIC -shared -fsanitize=address,undefined -shared-libasan -fprofile-instr-generate -fcoverage-mapping
-            -fno-wrapv -Wno-unused-command-line-argument)
+            -fno-wrapv -Wno-unused-command-line-argument -Wno-override-module)
 
   @doc "The protocol this adapter speaks (`EmbodyC.protocol`)."
   @spec protocol() :: pos_integer()

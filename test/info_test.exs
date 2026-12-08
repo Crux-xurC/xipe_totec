@@ -34,7 +34,7 @@ defmodule InfoTest do
       %{"name" => "npm", "markers" => ["package-lock.json", "package.json"]}
     ]
 
-    assert refreshed["languages"] == ["c", "csharp", "elixir", "fsharp", "go", "haskell", "java", "javascript", "ocaml", "php", "python", "scala", "typescript"]
+    assert refreshed["languages"] == ["c", "csharp", "elixir", "fsharp", "go", "haskell", "java", "javascript", "llvm_ir", "ocaml", "php", "python", "scala", "typescript"]
 
     assert refreshed["extensions"] == %{
              "ex" => ["elixir"],
@@ -55,6 +55,7 @@ defmodule InfoTest do
              "mjs" => ["javascript"],
              "cjs" => ["javascript"],
              "jsx" => ["javascript"],
+             "ll" => ["llvm_ir"],
              "ts" => ["typescript"],
              "tsx" => ["typescript"],
              "mts" => ["typescript"],
@@ -66,6 +67,8 @@ defmodule InfoTest do
              "elixir" => "iex",
              # C's window is F#'s too (D-c-adapter)
              "c" => "fsi",
+             # lowered C ABI functions, called as C's (D-llvm-ir-adapter)
+             "llvm_ir" => "fsi",
              # C#'s window is F#'s (evolving.md §4.4)
              "csharp" => "fsi",
              "fsharp" => "fsi",
@@ -85,6 +88,7 @@ defmodule InfoTest do
     assert refreshed["build_tools"] == %{
              "elixir" => [%{"name" => "mix", "markers" => ["mix.exs"]}],
              "c" => [],
+             "llvm_ir" => [],
              "csharp" => [%{"name" => "dotnet", "markers" => ["*.csproj", "*.sln", "*.slnx"]}],
              "fsharp" => [%{"name" => "dotnet", "markers" => ["*.fsproj", "*.sln", "*.slnx"]}],
              "haskell" => [

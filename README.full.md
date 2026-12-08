@@ -197,7 +197,9 @@ without its top-level statements through `embody.py`
 ([D-csharp-adapter](document/verification/lib-repl-language-csharp.exs.md#d-csharp-adapter)). So does C (`.c`): every file built by
 clang into one library with ASan, UBSan and coverage, functions of integers, floating point and bool called in F# Interactive through
 `embody.fsx` and C's seam `embody.c.fsx` (the library loaded afresh for every row, UBSan's report the row's error, a crash the REPL's
-end), read by clang's AST ([D-c-adapter](document/verification/lib-repl-language-c.exs.md#d-c-adapter)). So does Java (`.java`): maven projects
+end), read by clang's AST ([D-c-adapter](document/verification/lib-repl-language-c.exs.md#d-c-adapter)); and LLVM IR (`.ll`), the C ABI functions a
+lowering tool made (Chicomecoatl's derivative), read from its record and called as C's
+([D-llvm-ir-adapter](document/verification/lib-repl-language-llvm_ir.exs.md#d-llvm-ir-adapter)). So does Java (`.java`): maven projects
 compiled offline, public static methods called in Scala's REPL (Scala's window: the arguments are Scala) through `embody.scala` and
 Java's seam `embody.java` (futures awaited, records and `java.util` values written as their constructors, failures in Java's terms), read
 by the JDK's own parser ([D-java-adapter](document/verification/lib-repl-language-java.exs.md#d-java-adapter)). So does Scala 3 (`.scala`, `.sc`): the class path and

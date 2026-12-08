@@ -1129,3 +1129,16 @@ written per language and not converted yet) ([D-languages-per-pass](verification
 | `env error (flake.nix)` | `project_env.json`'s command failed (an evaluation error in the flake, `flake.nix` untracked in git, a timeout …; the message ends with the command's last stderr line). The parentheses give the marker. Xipe Totec's own or the previous environment is used |
 | A mix project starts in scripts-mode | the build tool is what was decided when the table was made: type `xipe table generate` |
 | `stdio: language server exited (status 1)` (`env.path=replace`) | the flake's `PATH` lacks a command elixir-ls needs (`git` …). Add it to the flake, or use `prepend` |
+
+### 9.11 LLVM IR — functions a tool lowered (2026-12-08)
+
+([D-llvm-ir-adapter](verification/lib-repl-language-llvm_ir.exs.md#d-llvm-ir-adapter))
+
+- A project of `.ll` files with `lowered.jsonl`, as Chicomecoatl's derivative writes them (the regions of C code no row passed, made into
+  functions). Choose that directory as a project; its functions are read from `lowered.jsonl`, not from the IR (a project without it
+  cannot be scanned)
+- A function is named after its region (`xt_acc_11_31`: `acc`, line 11, column 31) and labelled with its C signature. Its outputs are not
+  written: `args=[3,10]` for `void (int, int, int *)` (the record's `params` names the inputs, `["i","s","s"]`); the value is the return
+  and the outputs (`13`; `(true, 17, 6)` for `bool (int, int, int *, int *)`, where the `bool` is which exit the region took — the
+  record's `exits`)
+- Evaluated as C (§9.10): `clang`, `dotnet` and embody are needed; UBSan's reports are the rows' errors
