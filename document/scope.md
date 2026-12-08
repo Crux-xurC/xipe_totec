@@ -87,7 +87,7 @@ The "Records" column points at the decision records (`document/verification/`) o
 | The CLI and the server writing `logging_buffer.txt` at once | A line may be lost (best effort; no command fails) | — | [D-log-buffer](verification/lib-log_buffer.exs.md#d-log-buffer) |
 | `eval/cancel` of a pass run with `--include-writes` | Writes may be left half done (the pass records nothing, but what a function wrote outside stays) | Check it yourself | [D-passes](verification/lib-passes.exs.md#d-passes) |
 | Stopping a running scan | No way (`eval/cancel` stops evaluation passes only) | Wait for it | `scan/cancel` is only an idea |
-| The REPL falling during a pass (`System.halt` …) | Waits until the deadline (limit + 2 s), then `session_hung`; the rest of the pass `aborted` | Evaluate the rest again. With `--record`, the record has the death (the signal) and the code of the rows left, for a tool to evaluate them | [D-hang-handling](verification/lib-repl-evaluator.exs.md#d-hang-handling) (an unexpected `XT_EXIT` is not read) |
+| The REPL falling during a pass (`System.halt`, a segfault in C code it called …) | The row is `session_hung` as soon as the REPL ends; the rest of the pass `aborted` | Evaluate the rest again. With `--record`, the record has the death (the signal) and the code of the rows left, for a tool to evaluate them | [D-hang-handling](verification/lib-repl-evaluator.exs.md#d-hang-handling) |
 | A process the REPL started that leaves the REPL's process group (`setsid`, a daemon, a build server started detached), **on a machine without systemd's user instance** (a container, no systemd, `XIPE_TOTEC_SCOPE=off`) | It is not ended with the REPL (the REPL's own children are, `:kill_group`) | Evaluate with `--record`: `record/list` shows it and `record/discard` ends it (unless it cleared its environment). Otherwise end it by hand (`pkill`) | [D-repl-scope](verification/lib-repl-sender_direct.exs.md#d-repl-scope) |
 | A pass with many rows | About 170–180 ms a row (301 trivial rows ≈ 55 s, measured 2026-10-10); the results arrive together at the end | Evaluate fewer rows at a time | — |
 | A Haskell function throwing an exception whose own message throws (`error (show (1 `div` 0))`), or a value whose `Show` throws on its contents | embody's `crash` line is cut. Depending on the order stdout and stderr arrive, a `crash` with GHCi's message, or the deadline then `session_hung` (the rest `aborted`) | Leave the row out, or fix the exception's message | embody `ReadMe.full.md` ("Haskell", crux, 2026-10-16) |
@@ -245,7 +245,6 @@ out.
 
 | What | State | Records |
 |---|---|---|
-| The Evaluator does not read an unexpected `XT_EXIT` (it waits for the deadline) | low priority | [D-hang-handling](verification/lib-repl-evaluator.exs.md#d-hang-handling) |
 | No warning on `row/remove` of a row others refer to | small | — |
 | A pass's record (`passes/`) is written after its REPL is ready, so a `row/update` right after a pass starts is not refused (estimated) | small | same |
 | A scan's status and `scan/cancel` | Out of scope: a feature apart from a pass's status. A scan is waited for | — |

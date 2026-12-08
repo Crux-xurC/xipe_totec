@@ -47,6 +47,28 @@ defmodule ReplEvaluatorTest.EchoSender do
   def interrupt(_handle), do: :ok
 end
 
+defmodule ReplEvaluatorTest.DyingSender do
+  # Boots, then ends as a REPL that dies inside a call does: its last
+  # message is the Sender's own XT_EXIT, after some output of the REPL's.
+  # kill/1 and interrupt/1 tell the test they were called.
+  @behaviour XipeTotec.Repl.Sender
+
+  def send(message) do
+    handle = self()
+    Kernel.send(handle, {handle, {:data, message["ready_pattern"] <> "\nXT_READY\n"}})
+    {:ok, handle}
+  end
+
+  def write(handle, _text) do
+    Kernel.send(handle, {handle, {:data, "==1==ERROR: AddressSanitizer: SEGV on unknown address\n"}})
+    Kernel.send(handle, {handle, {:data, "XT_EXIT 1\n"}})
+    :ok
+  end
+
+  def kill(handle), do: Kernel.send(handle, :fake_kill_called) && :ok
+  def interrupt(handle), do: Kernel.send(handle, :fake_interrupt_called) && :ok
+end
+
 defmodule ReplEvaluatorTest.SilentSender do
   # Boots successfully (so Session.await_ready passes) but never answers a
   # single write/2 -- simulates the session itself wedging solid, the one
@@ -329,6 +351,32 @@ defmodule ReplEvaluatorTest do
     assert Book.get(new_book, :calls, "c2") == Book.get(book, :calls, "c2")
 
     assert_received :fake_kill_called
+  end
+
+  test "a REPL that ends by itself while an entry waits: session_hung at once, the rest abort, nothing killed" do
+    book =
+      Book.new()
+      |> Core.put_node("n1", pure_node("f"))
+      |> Core.add_call("c1", %{node: "n1", args: ["1"]})
+      |> Core.add_call("c2", %{node: "n1", args: ["2"]})
+
+    t0 = System.monotonic_time(:millisecond)
+
+    assert {:ok, _book, [r1, r2]} =
+             Evaluator.run_pass(book, "pass1",
+               cwd: ".",
+               call_ids: ["c1", "c2"],
+               sender: ReplEvaluatorTest.DyingSender,
+               # far away: the death must be seen before it
+               hang_grace_ms: 10_000,
+               launch_opts: [ready_pattern: "READY"]
+             )
+
+    assert System.monotonic_time(:millisecond) - t0 < 2_000
+    assert r1.outcome == {:error, "session_hung"}
+    assert r2.outcome == :aborted
+    refute_received :fake_kill_called
+    refute_received :fake_interrupt_called
   end
 
   test ":progress hears each entry's phase; a hang after XT_CALLED says the call returned" do

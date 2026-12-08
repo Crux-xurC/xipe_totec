@@ -43,6 +43,11 @@ it back.
   to its **whole process group** either way (`Sender.kill/1`)
 - That entry is `{:error, "session_hung"}`; when its `XT_CALLED_<id>` had arrived, the reason says the call returned and judging its
   value (repr, compare) did not finish. Every later entry of the pass is `:aborted` (nothing written)
+- **A REPL that ends by itself while an entry waits** (2026-12-08, crux): its end is the Sender's own last chunk, `XT_EXIT <status>`
+  alone (D-sender-contract), and the entry is recorded as above at once, not at the deadline. Nothing is interrupted or killed: the
+  process is gone, its scope and group with it (D-repl-scope). Before this, the death waited out the deadline: in the F# + C check of
+  D-eval-record, 17.7 s → 26.6 s, now 0.2 s. The outcome stays `session_hung`, so no reader changes; why it ended (the signal, what it
+  printed) is in an evaluation record (D-eval-record), not in the Book
 - A REPL that does not start in `boot_timeout` (the project's `eval.boot_timeout`, default 15 s) fails the pass (`boot_failed`); a REPL
   that cannot be spawned is `launch_failed`
 - **Stopping a pass** (`eval/cancel`): `:cancelled?` is asked before launch, while booting, before each entry and every 200 ms while
@@ -53,7 +58,10 @@ it back.
 
 **Why**: a silence window reset by any output never fires on an unclosed expression (the REPL keeps absorbing the rest). A heartbeat to
 tell "busy" from "stuck" needs code in every target language; a fixed deadline and signals to the process group need nothing from the
-target, and the group kill also takes the REPL's children (`iex -S mix`'s build).
+target, and the group kill also takes the REPL's children (`iex -S mix`'s build). The end of the REPL is read from the stream the
+entry is waited on already, the last chunk the Sender sends, not from an evaluation record: a record is written only when asked for, and
+nothing Xipe Totec does reads one (D-eval-record). Not chosen for a death: starting a new session for the rest, as after a timeout
+(D-restart-after-timeout) — the rows after a death are left to the person, or to a tool reading the record.
 
 **Alternatives**: heartbeat markers from a process in the target (`XT_HEARTBEAT`, withdrawn 2026-09-22); killing only the REPL's own pid
 (left grandchildren orphaned); continuing the same session after a successful interrupt ("option B", not taken).

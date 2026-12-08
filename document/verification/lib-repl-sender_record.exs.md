@@ -51,8 +51,8 @@ What is promised around this:
 
 **Why**:
 
-- A REPL that dies leaves no trace in the Book. The row waits out its deadline and is `session_hung`: the exit status Sender.Direct
-  reports is not read while a result is awaited. The rest of the pass is `aborted`, which is not written
+- A REPL that dies leaves no trace in the Book. The row is `session_hung`, as a hang (D-hang-handling: at once since 2026-12-08, at
+  the deadline before), with no word of the signal or of what it printed. The rest of the pass is `aborted`, which is not written
 - A tool that evaluates again with deaths in mind needs what Xipe Totec knew: how the REPL was started (and the files it was started
   from), the code of every row, and what happened. ecdysis is such a tool, a separate project. It starts the REPL again after a death,
   goes on with the rows left, and writes rows in the Book's shape. With this record, it needs nothing of Xipe Totec but this format and the

@@ -69,6 +69,10 @@ defmodule XipeTotec.Repl.Evaluator do
   `session_hung` and every remaining entry as `:aborted` (a no-op on the
   book in `Core.apply_result/3`).
 
+  A REPL that ends by itself while an entry waits (its `XT_EXIT` arrives)
+  is recorded the same way at once, not at the deadline: nothing is left to
+  interrupt or kill.
+
   ## Stopping a pass
 
   `:cancelled?` (0-arity, `eval/cancel`) is asked before the session is
@@ -370,6 +374,14 @@ defmodule XipeTotec.Repl.Evaluator do
       :cancelled ->
         {:cancelled, []}
 
+      # the REPL ended by itself while the entry waited (a segfault in C
+      # code it called, an ASan report, System.halt): nothing to interrupt
+      # or kill -- it is gone, its scope and group with it. Recorded as a
+      # hang is (D-hang-handling), at once instead of at the deadline.
+      {:ended, called?} ->
+        hung = %{call_id: entry.call_id, outcome: {:error, hung_reason(called?)}, compare: "skipped", evaluated_at: nil, session_gen: nil}
+        {:hung, [hung | aborted(rest)]}
+
       {:hung, called?} ->
         end_hung_session(sender, handle, interruptible, interrupt_grace_ms)
         hung = %{call_id: entry.call_id, outcome: {:error, hung_reason(called?)}, compare: "skipped", evaluated_at: nil, session_gen: nil}
@@ -439,7 +451,11 @@ defmodule XipeTotec.Repl.Evaluator do
           true ->
             receive do
               {^handle, {:data, chunk}} ->
-                wait_result(handle, call_id, cleaned.buffer <> chunk, session_gen, adapter, deadline, called?)
+                # the Sender's own last message, the REPL ended: it comes
+                # alone, as its own chunk, and nothing after it (Repl.Sender)
+                if Regex.match?(~r/\AXT_EXIT \S+\n\z/, chunk),
+                  do: {:ended, called?},
+                  else: wait_result(handle, call_id, cleaned.buffer <> chunk, session_gen, adapter, deadline, called?)
             after
               # woken to ask `cancelled?` again; the deadline itself is checked above
               min(remaining, @cancel_poll_ms) ->
