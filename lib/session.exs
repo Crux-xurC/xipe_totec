@@ -6,8 +6,8 @@ defmodule XipeTotec.Session do
   on which port, and -- when it was started by tezcatl -- where tezcatl's
   `/lsp` relay is and which directory tezcatl's paths are relative to.
 
-  One file, `tables/session.json` (machine-local, git-ignored like the rest
-  of `tables/`). `xipe start` writes it once it is listening and removes it
+  One file, `session.json` in the state directory (`XipeTotec.Home`,
+  machine-local). `xipe start` writes it once it is listening and removes it
   on a normal shutdown. A record whose process is gone (killed, crashed,
   Ctrl-C) is not a session: `read/1` treats it as absent, so a stale file
   never has to be cleaned up by hand. "Gone" is judged by the process's
@@ -22,16 +22,15 @@ defmodule XipeTotec.Session do
   `started_at`.
   """
 
-  @default_path Path.expand("../tables/session.json", __DIR__)
 
   @type record :: %{String.t() => term()}
 
   @spec default_path() :: Path.t()
-  def default_path, do: @default_path
+  def default_path, do: XipeTotec.Home.session()
 
   @doc "The live session's record, or `:none` (no file, unreadable, or its process is gone)."
   @spec read(Path.t()) :: {:ok, record()} | :none
-  def read(path \\ @default_path) do
+  def read(path \\ default_path()) do
     with {:ok, text} <- File.read(path),
          {:ok, %{"os_pid" => _} = record} <- JSON.decode(text),
          true <- same_process?(record) do
@@ -43,7 +42,7 @@ defmodule XipeTotec.Session do
 
   @doc "Write `record` as this OS process's session (`os_pid` and `started_at` are filled in)."
   @spec write(record(), Path.t()) :: :ok | {:error, String.t()}
-  def write(record, path \\ @default_path) do
+  def write(record, path \\ default_path()) do
     record =
       record
       |> Map.merge(owner())
@@ -59,7 +58,7 @@ defmodule XipeTotec.Session do
 
   @doc "Remove the record -- only if it is this OS process's own (never another session's)."
   @spec clear(Path.t()) :: :ok
-  def clear(path \\ @default_path) do
+  def clear(path \\ default_path()) do
     with {:ok, text} <- File.read(path),
          {:ok, %{"os_pid" => pid}} <- JSON.decode(text),
          true <- pid == System.pid() do

@@ -1,6 +1,6 @@
 defmodule XipeTotec.LogBuffer do
   @moduledoc """
-  What xipe_totec said lately, as a file: `tables/logging_buffer.txt`, one
+  What xipe_totec said lately, as a file: `logging_buffer.txt`, one
   file for every project and for the CLI and the server alike. Each line a
   command printed is added at the end; past #{100} lines the oldest go.
 
@@ -10,7 +10,7 @@ defmodule XipeTotec.LogBuffer do
   reads it for the files lines named: a line names a file by putting its
   path last inside parentheses, as the limits line of a pass does --
 
-      eval: limit 5s per row (eval.timeout, /…/tables/project/001_calc/project.json)
+      eval: limit 5s per row (eval.timeout, /…/project/001_calc/project.json)
 
   Only a path (with a `/`) ending in `.json` counts, so other parenthesized
   remarks are not taken for files. `dialogue update` offers the latest five
@@ -22,11 +22,10 @@ defmodule XipeTotec.LogBuffer do
   """
 
   @max_lines 100
-  @default_file Path.expand("../tables/logging_buffer.txt", __DIR__)
 
   @doc "xipe_totec's own buffer."
   @spec default_file() :: Path.t()
-  def default_file, do: @default_file
+  def default_file, do: XipeTotec.Home.log_buffer()
 
   @doc "Adds `text`'s lines (or the given lines) at the end, dropping the oldest past #{@max_lines}."
   @spec append(Path.t() | nil, String.t() | [String.t()] | nil) :: :ok

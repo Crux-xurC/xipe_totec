@@ -2,6 +2,7 @@ ExUnit.start()
 # see test/run.sh
 System.put_env("XIPE_TOTEC_LSP", "off")
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/mcp/server.exs", __DIR__))
 
 # D-mcp-tools, D-mcp-eval-wait, D-mcp-effects: the bridge's tools over a

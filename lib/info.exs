@@ -4,7 +4,7 @@ defmodule XipeTotec.Info do
   itself, not about any target project's Book -- which languages/REPLs it
   has adapter modules for (`languages`/`repls`). Which target project is
   selected is not kept here (it is machine-local: `Workspace.selected/1`,
-  `tables/selection.json`).
+  `selection.json`).
 
   Its path is resolved from `__DIR__`, so it is found regardless of the
   process's working directory.
@@ -16,7 +16,6 @@ defmodule XipeTotec.Info do
   works.
   """
 
-  @default_path Path.expand("../info.json", __DIR__)
   @language_dir Path.expand("repl/language", __DIR__)
   @scan_dir Path.expand("repl/eval/scan", __DIR__)
 
@@ -30,7 +29,7 @@ defmodule XipeTotec.Info do
   refresh`.
   """
   @spec load(Path.t()) :: t()
-  def load(path \\ @default_path) do
+  def load(path \\ XipeTotec.Home.info()) do
     case read(path) do
       {:ok, info} -> info
       {:error, message} -> raise ArgumentError, message
@@ -44,7 +43,7 @@ defmodule XipeTotec.Info do
   makes it again), so `load/1` past that point reads a sound file.
   """
   @spec read(Path.t()) :: {:ok, t()} | {:error, String.t()}
-  def read(path \\ @default_path) do
+  def read(path \\ XipeTotec.Home.info()) do
     case File.read(path) do
       {:ok, content} ->
         case JSON.decode(content) do
@@ -62,7 +61,7 @@ defmodule XipeTotec.Info do
 
   @doc "Writes `info` (a plain string-keyed map, JSON-safe values only, same B2 rule `Repl.Launch` follows) to `path` (default: xipe_totec's own `info.json`). -> :ok | {:error, message}"
   @spec save(t(), Path.t()) :: :ok | {:error, String.t()}
-  def save(info, path \\ @default_path) when is_map(info) do
+  def save(info, path \\ XipeTotec.Home.info_written()) when is_map(info) do
     case File.write(path, JSON.encode!(info) <> "\n") do
       :ok -> :ok
       {:error, why} -> {:error, "#{path} could not be written: #{:file.format_error(why)}"}

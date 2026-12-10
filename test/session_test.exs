@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/session.exs", __DIR__))
 
 defmodule SessionTest do

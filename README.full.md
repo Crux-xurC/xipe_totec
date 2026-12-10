@@ -64,8 +64,9 @@ of references ([D-references-list](document/verification/lib-graph_query.exs.md#
 - **No network of its own.** Xipe Totec connects to nothing outside the machine, and build tools started for evaluation get
   `--offline` or the like where they have it. Tools that run in the target's environment may still fetch on their own (elixir-ls
   installs itself the first time it is used).
-- **Its state lives in this directory.** Registered projects and their Books are kept under `tables/` next to `main.exs` (not in
-  git), not in the target project. Nothing is written into the target's directory, except what its own tools write there
+- **Its state lives in the XDG directories.** Registered projects and their Books are kept under `~/.local/share/xipe_totec/project/`,
+  the selection, the running session and the lines said under `~/.local/state/xipe_totec/` (`XIPE_TOTEC_STATE_DIR` puts all in one;
+  a checkout's old `tables/` is used until `xipe migrate` moves it; [D-state-place](document/verification/lib-home.exs.md#d-state-place)), not in the target project. Nothing is written into the target's directory, except what its own tools write there
   (elixir-ls's `.elixir_ls/`, build output).
 
 What is promised to work, and what happens outside the promise, is in [`document/scope.md`](document/scope.md).
@@ -153,6 +154,7 @@ xipe config [<dir>] [key=value...]
                            # show or change a project's settings (eval.timeout, eval.boot_timeout, eval.wrap,
                            # env.path, env.refresh; written to its project.json)
 xipe refresh -l|-r|-a      # update xipe_totec's own info.json (languages and extensions, the REPL adapter list)
+xipe migrate               # once: a checkout's old tables/ to ~/.local/share and ~/.local/state
 xipe version               # print the version
 xipe help [<command>]      # one command a line (`command: description  arguments`); <command> for its description
 
@@ -161,7 +163,7 @@ elixir test/live/repl_iex_test.exs    # tests with a real iex
 ```
 
 When `<dir>` is left out, the target is the project of the running `xipe start` session if there is one, else the chosen project
-(an explicit `<dir>` > the session > the chosen one). The session is recorded in `tables/session.json` and removed on a normal stop
+(an explicit `<dir>` > the session > the chosen one). The session is recorded in `~/.local/state/xipe_totec/session.json` and removed on a normal stop
 (SIGTERM); a record whose process is gone is ignored. A CLI command that changes the project a session is serving writes
 `book.jsonl` directly and says so; the server takes the CLI's writes in on its next request (routing CLI writes through the server is
 not implemented). A `<dir>` passed must also be registered with `xipe choice project` (nothing is registered implicitly).
@@ -170,8 +172,8 @@ In `xipe do`, a value in `[...]` is always a list (`[]` empty, `[10]` one elemen
 (`args=1,2`) is a list too; anything else passes as a string. `row/add` makes a row only when the node exists and the number of
 arguments matches the node's arity (when `anykey` is an integer).
 
-Per-project data lives in `tables/project/<id>_<name>/` (`project.json`, `table`, `book.jsonl`, `env.json`). `tables/` is per-machine
-data and not in git.
+Per-project data lives in `~/.local/share/xipe_totec/project/<id>_<name>/` (`project.json`, `table`, `book.jsonl`, `env.json`). It is per-machine
+data, outside the checkout.
 
 It is not a Mix project (no `mix.exs`). `main.exs` is a plain `elixir` script that loads `lib/*.exs` with `Code.require_file`. The
 Hex packages it uses (cowboy, gun, erlexec …) come from `nix/relay-packages.nix`.
@@ -253,7 +255,7 @@ The methods (the same over `xipe do` and the WebSocket):
 | Withdrawn | `edit/propose`, `edit/apply` | writing a rename back to the source; left to the editor instead. Not the `"edit"` step of `row/update` |
 
 Several projects can be handled. Once `xipe choice project` chooses the target, later commands read and write that project's Book
-(`tables/project/<id>_<name>/book.jsonl`).
+(`~/.local/share/xipe_totec/project/<id>_<name>/book.jsonl`).
 
 **What is in progress is more languages.** The table that decides language, REPL and build tool (`SurfaceTable`) is in place, with
 Elixir (+ mix), OCaml (+ dune), Haskell (+ stack, cabal), Python (+ uv, poetry, pip), F# (+ dotnet), C# (+ dotnet, evaluated in F# Interactive), C (evaluated in F# Interactive, built with the sanitizers), Scala 3 (+ sbt, scala-cli) and Java (+ maven, evaluated in Scala's REPL). JavaScript, TypeScript, Go (+ go) and PHP (+ composer) are in it as maps only (scanned, not evaluated; Go and PHP read by their own parsers). That completes the languages for now; what is left to the users (evaluating Go and PHP, Rust alone, gradle …) is in [`document/evolving.md`](document/evolving.md) §8.
@@ -333,10 +335,10 @@ but are different things.
 | Scanning | `Scanner` (behaviour) / `Scanner.Lsp` (+ `Scanner.Lsp.Elixir`) / `Scanner.Elixir` / `Lsp.Transport` (+ `.Relay`, `.Stdio`) / `Project` / `SurfaceTable` | the opening that makes cards and links from files and the shared bookkeeping; the implementation through a language server (`documentSymbol`, `callHierarchy`; what differs per language is a thin dialect); Elixir's own implementation (AST extraction, compiling only `defmodule`; the fallback without a language server); how to reach a language server (tezcatl's `/lsp`, else started by itself); the two-pass walk over directories (trying each language's Scanners in order of preference and recording which was used); deciding the language of each file |
 | Commands | `Runner` / `Dispatch` / `Pipeline` / `Address` / `GraphQuery` | running command lists (`$<n>.<path>` refers to an earlier result), the table of methods, resolving addresses, BFS over the call graph and export |
 | Evaluation | `Repl.Evaluator` / `Launch` / `Sender(.Direct)` / `Session` / `EvalTemplate` / `SourceSanitize` / `Eval.{Scan,FieldDrip,Parser,Result}` | starting the REPL, waiting for it, sending expressions, receiving markers, SIGINT → SIGKILL on a hang |
-| Dialogues | `InOut` / `Dialogue` / `Dialogue.Depends` / `Dialogue.Search` / `Dialogue.Do` / `Dialogue.Rewrite` / `Dialogue.Update` / `LogBuffer` / `Tables` / `EvalTable` | structured dialogues over several turns (listed by `InOut.programs/0`, shared by the CLI and the server); negotiating dependency chains; a dialogue that asks for arguments and runs one method (`dialogue do`; what it asks comes from `params` in `Methods`); searching, and a dialogue that rewrites one value of a table by hand (`dialogue rewrite`; the method per column is `writes` in `Tables`, and from asking the value on it is `Dialogue.Do`); a dialogue that changes one setting (`dialogue update`; the file is chosen from `LogBuffer` = the record of lines said, `tables/logging_buffer.txt`; it writes with `config/set`); the declaration of the tables search can look up (`Tables`: name, mark, columns, how rows are read, rewritable columns; `roster` returns the same list); `eval_table`, which its `-e` looks up (calc rows with their function and path beside them, for reading) |
+| Dialogues | `InOut` / `Dialogue` / `Dialogue.Depends` / `Dialogue.Search` / `Dialogue.Do` / `Dialogue.Rewrite` / `Dialogue.Update` / `LogBuffer` / `Tables` / `EvalTable` | structured dialogues over several turns (listed by `InOut.programs/0`, shared by the CLI and the server); negotiating dependency chains; a dialogue that asks for arguments and runs one method (`dialogue do`; what it asks comes from `params` in `Methods`); searching, and a dialogue that rewrites one value of a table by hand (`dialogue rewrite`; the method per column is `writes` in `Tables`, and from asking the value on it is `Dialogue.Do`); a dialogue that changes one setting (`dialogue update`; the file is chosen from `LogBuffer` = the record of lines said, `~/.local/state/xipe_totec/logging_buffer.txt`; it writes with `config/set`); the declaration of the tables search can look up (`Tables`: name, mark, columns, how rows are read, rewritable columns; `roster` returns the same list); `eval_table`, which its `-e` looks up (calc rows with their function and path beside them, for reading) |
 | Input and output for people | `Input` / `Help` / `OutcomeText` / `Show` / `Serve.Input` | reading one line (written as on the CLI), the `help` table, lines of results and of `show` (shared by the CLI and the dialogue window), the `input` method |
 | Server | `Protocol` / `Serve.Project` / `Serve.Socket` | the JSON-RPC wire shape, one GenServer per project, the WebSocket entrance |
-| Projects | `Workspace` / `ProjectRegistry` / `ProjectConfig` / `ProjectEnv` / `Info` / `Repl.Language` | resolving which project is the target, registering it with a 3-digit ID, per-project settings (`project.json`, `xipe config`), the environment the target's tools run in (got by the declaration in `project_env.json`, written as tezcatl's is: a flake, direnv, mise …), xipe_totec's own `info.json` (languages and extensions, the adapter list) and the project chosen on this machine (`tables/selection.json`), each language's own declaration |
+| Projects | `Workspace` / `ProjectRegistry` / `ProjectConfig` / `ProjectEnv` / `Info` / `Repl.Language` | resolving which project is the target, registering it with a 3-digit ID, per-project settings (`project.json`, `xipe config`), the environment the target's tools run in (got by the declaration in `project_env.json`, written as tezcatl's is: a flake, direnv, mise …), xipe_totec's own `info.json` (languages and extensions, the adapter list) and the project chosen on this machine (`~/.local/state/xipe_totec/selection.json`), each language's own declaration |
 | Around evaluation | `Passes` / `GitCtx` / `CommandLine` | the pass being evaluated now (files under `passes/`; `eval/status`, rows being evaluated cannot be changed, [D-passes](document/verification/lib-passes.exs.md#d-passes); a request to stop, `eval/cancel`, is a file here too), the git provenance recorded with evaluated rows, reading `xipe do`'s arguments as a command list |
 
 ---

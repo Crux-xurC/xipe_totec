@@ -15,7 +15,7 @@ decisions are listed in [decisions.md](decisions.md).
 | `flake.nix`, `flake.lock` | The development shell (Elixir 1.18, OTP 27, cowboy, erlexec) and the `xipe` command. | — |
 | `nix/relay-packages.nix` | The Hex packages fetched for the dev shell (cowlib, ranch, cowboy, erlexec). | — |
 | `nix/dev-tools.nix` | Tools on the dev shell's PATH (elixir-ls …). | — |
-| `.gitignore` | `tables/` (per-machine data with absolute paths). | D-workspace |
+| `.gitignore` | `tables/` (the old place of the per-machine data, until `xipe migrate`). | D-workspace, D-state-place |
 | `README.md` | What it is for and how to run it. | — |
 
 ## Base: the Book and its model
@@ -140,6 +140,7 @@ decisions are listed in [decisions.md](decisions.md).
 | [`lib/serve_project.exs`](lib-serve_project.exs.md) | One GenServer per project. | **D-serve-project** |
 | `lib/serve_socket.exs` | The WebSocket: one dialogue slot per connection, the reply envelope, `Origin` refused. | D-envelope, D-serve-project |
 | [`lib/protocol.exs`](lib-protocol.exs.md) | The wire shape. | **D-envelope** |
+| [`lib/home.exs`](lib-home.exs.md) | Where what Xipe Totec writes lives; `xipe migrate`. | **D-state-place** |
 | [`lib/session.exs`](lib-session.exs.md) | `session.json`. | **D-session-record** |
 | [`lib/mcp/server.exs`](lib-mcp-server.exs.md) | `xipe mcp`: MCP over stdio for an AI agent. | **D-mcp-bridge, D-mcp-eval-wait, D-mcp-tools, D-mcp-effects, D-mcp-expectations, D-mcp-shared-book** |
 | `lib/mcp/upstream.exs` | The bridge's WebSocket to `xipe start`; completed passes by id. | D-mcp-bridge, D-mcp-eval-wait |

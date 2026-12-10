@@ -24,7 +24,7 @@ no history or alternatives.
 difference to the new Book with `Store.persist_diff`".
 
 **One Book per project** ([D-workspace](verification/lib-workspace.exs.md#d-workspace)): `book.jsonl` is
-`tables/project/<id>_<name>/book.jsonl`, and which one is read and written is decided at the start of each command by
+`~/.local/share/xipe_totec/project/<id>_<name>/book.jsonl`, and which one is read and written is decided at the start of each command by
 `XipeTotec.Workspace.resolve/3` (§10). `"book.jsonl"` below means that per-project file, and `dir` the project's absolute path.
 
 ---
@@ -260,7 +260,7 @@ These strings do not change with the target language (`document/repl-adapter-gui
 main.exs (start)
   1. XipeTotec.Serve.Project.start_link(%{root:, store_file:, …})     … the GenServer
        init/1 → Store.load(store_file) into its state (from then on only this process holds the Book)
-  2. cowboy.start_clear routes "/" to XipeTotec.Serve.Socket; tables/session.json is written (D-session-record)
+  2. cowboy.start_clear routes "/" to XipeTotec.Serve.Socket; ~/.local/state/xipe_totec/session.json is written (D-session-record)
 
 a client (tezcatl's relay) connects →
   Serve.Socket.init: a browser's Origin is refused; websocket_init → Serve.Project.attach(self())   … the session registered
@@ -378,7 +378,7 @@ Dialogue.Rewrite   table → row (shown) → column. The column's method comes f
                    row/set-result, prev → row/set-prev, effect → effect/set). With the column decided, it enters Dialogue.Do.start/2 with the
                    row's id given, and later answers go to Do
 Dialogue.Update    file → key → value. The files are LogBuffer.recent_files/2 (the .json paths last inside parentheses in
-                   tables/logging_buffer.txt, the latest five) + this project's project.json. The value is checked by ProjectConfig.check/2,
+                   ~/.local/state/xipe_totec/logging_buffer.txt, the latest five) + this project's project.json. The value is checked by ProjectConfig.check/2,
                    then it enters Dialogue.Do.start/2 (config/set)
 ```
 
@@ -409,8 +409,9 @@ main.exs (refresh)
   4. Info.save/2                       … info.json written whole
 ```
 
-`info.json` is found from Xipe Totec's own `__DIR__`. Every file Xipe Totec reads and writes for itself (`info.json`, `pipelines.json`,
-`project_env.json`, `defaults.json`, `tables/`) is found this way; nothing depends on the working directory (so the `xipe` command does not
+`info.json` is found from Xipe Totec's own `__DIR__`. Every file Xipe Totec ships (`info.json`, `pipelines.json`,
+`project_env.json`, `defaults.json`) is found this way, and what it writes is in the XDG directories (`XipeTotec.Home`,
+[D-state-place](verification/lib-home.exs.md#d-state-place)); nothing depends on the working directory (so the `xipe` command does not
 `cd`, and relative arguments are read from the caller's directory).
 
 The content is derived automatically, but **the command itself must be run on purpose** (P4: a file in `language/` does not make a working
@@ -425,12 +426,12 @@ xipe choice project <path>
   → Workspace.choose(path)
       1. ProjectRegistry.find(path)                 … matched by project.json's path
          not registered → Workspace.generate_table(path):
-             ProjectRegistry.register(path)           … a 3-digit id, tables/project/<id>_<name>/project.json
+             ProjectRegistry.register(path)           … a 3-digit id, ~/.local/share/xipe_totec/project/<id>_<name>/project.json
              SurfaceTable.generate(path, the old table) … ids kept by path
              SurfaceTable.save(rows, …/table)
              the project's environment resolved (ProjectEnv, force)
          registered without a table → generate_table only
-      2. the id written to tables/selection.json's "project"
+      2. the id written to ~/.local/state/xipe_totec/selection.json's "project"
 
 xipe table generate [<path>]      (no <path>: the chosen project)
   → Workspace.generate_table(path)                  … as above; registers if not registered; resolves the environment again
@@ -438,13 +439,13 @@ xipe table generate [<path>]      (no <path>: the chosen project)
 every other command (scan, show, eval, do, dialogue …, start)
   → Workspace.resolve(<dir> or nil)
       with <dir> → ProjectRegistry.find; not registered is an error (nothing is registered implicitly)
-      without    → the running session's project (tables/session.json), else tables/selection.json's "project"; none chosen is an error
+      without    → the running session's project (~/.local/state/xipe_totec/session.json), else ~/.local/state/xipe_totec/selection.json's "project"; none chosen is an error
   → %{id, path, dir, store_file, table_file}
 ```
 
-A project's files are under `tables/project/<id>_<name>/`: `project.json` (the match key and the settings), `table` (the surface table),
-`book.jsonl` (the Book), `env.json` (the environment's cache), `passes/` (running passes). `tables/` is in `.gitignore` (per-machine data with
-absolute paths) ([D-workspace](verification/lib-workspace.exs.md#d-workspace)).
+A project's files are under `~/.local/share/xipe_totec/project/<id>_<name>/`: `project.json` (the match key and the settings), `table` (the surface table),
+`book.jsonl` (the Book), `env.json` (the environment's cache), `passes/` (running passes). It is per-machine data with
+absolute paths, outside the checkout ([D-workspace](verification/lib-workspace.exs.md#d-workspace)).
 
 **The saved `table` is what is read**: scanning (§1) and the Runner's preparation (§5) use `SurfaceTable.rows/3`. An empty table, or one whose
 paths are no longer on disk, is made again (ids kept by path) and saved first. A file added later is not in until `xipe table generate`. A

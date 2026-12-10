@@ -7,6 +7,7 @@ go? = System.find_executable("go") != nil
 php? = System.find_executable("php") != nil
 ExUnit.start(exclude: (if go?, do: [], else: [:go]) ++ if(php?, do: [], else: [:php]))
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/scanner/go.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/scanner/php.exs", __DIR__))
 

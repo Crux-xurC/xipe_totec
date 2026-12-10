@@ -468,10 +468,10 @@ defmodule XipeTotec.Dispatch do
   # A project.json that is not readable is a row with `error`, never an exception.
   def handle(book, "project/list", _params, ctx) do
     registry =
-      if is_binary(ctx[:project_dir]), do: Path.dirname(ctx[:project_dir]), else: Path.expand("../tables/project", __DIR__)
+      if is_binary(ctx[:project_dir]), do: Path.dirname(ctx[:project_dir]), else: XipeTotec.Home.registry()
 
     selected =
-      with {:ok, text} <- File.read(Path.join(Path.dirname(registry), "selection.json")),
+      with {:ok, text} <- File.read(XipeTotec.Home.selection(registry)),
            {:ok, %{"project" => id}} when is_binary(id) <- JSON.decode(text) do
         id
       else

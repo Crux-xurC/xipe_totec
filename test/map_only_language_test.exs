@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/runner.exs", __DIR__))
 
 # answers every eval write with a canned exact success (runner_test.exs's)

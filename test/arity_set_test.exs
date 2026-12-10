@@ -2,6 +2,7 @@ ExUnit.start()
 # see test/run.sh
 System.put_env("XIPE_TOTEC_LSP", "off")
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/dispatch.exs", __DIR__))
 
 # Default arguments: `def scale(x, k \\ 2)` is scale/1 and

@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/sender_direct.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/session.exs", __DIR__))
 

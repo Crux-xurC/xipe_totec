@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/passes.exs", __DIR__))
 Code.require_file(Path.expand("../lib/runner.exs", __DIR__))
 Code.require_file(Path.expand("../lib/outcome_text.exs", __DIR__))

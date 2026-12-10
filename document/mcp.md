@@ -21,7 +21,7 @@ Decided 2026-11-21 (crux), from a review of the concerns (the list below); built
    `elixir` as Xipe Totec's devShell gives it (it needs `gun` on `ERL_LIBS`): start the client inside `nix develop <xipe_totec>`, or
    `"command": "nix"`, `"args": ["develop", "<xipe_totec>", "-c", "elixir", "<xipe_totec>/main.exs", "mcp"]` (the devShell's banner
    goes to standard error, so it does not disturb MCP). `--port N` names the
-   server's port; without it, the running session's (`tables/session.json`)
+   server's port; without it, the running session's (`~/.local/state/xipe_totec/session.json`)
 3. The agent proposes classes with reasons (`propose_class`); a person reads them (`effect_source` `agent`, `effect_reason` in the eval
    and card tables) and approves: `xipe do effect/approve 'ids=[<node>, …]'`, or in tezcatl `matrix get xipe_classes:all`, the rows
    selected and `matrix approve` (class, reason and source side by side; tezcatl's D-xipe-approval). Nothing the agent does evaluates a function a person has
@@ -77,9 +77,9 @@ What makes an agent different from a person at the CLI or in tezcatl's window. E
 **State and concurrency**
 
 13. **One server per project**: `xipe start` serves one project on one port; the chosen project is one per machine
-    (`tables/selection.json`). A person in tezcatl and an agent on the same Book mix their edits → [D-mcp-shared-book](verification/lib-mcp-server.exs.md#d-mcp-shared-book)
-14. **State fixed under `__DIR__`** (`tables/`, `session.json`); no environment variable moves it (the without-Nix build has
-    `XIPE_TOTEC_HOME`, upstream does not). A note: the bridge uses whatever `xipe start` it is given
+    (`~/.local/state/xipe_totec/selection.json`). A person in tezcatl and an agent on the same Book mix their edits → [D-mcp-shared-book](verification/lib-mcp-server.exs.md#d-mcp-shared-book)
+14. **State in the XDG directories** (`~/.local/share/xipe_totec/`, `~/.local/state/xipe_totec/`; `XIPE_TOTEC_STATE_DIR` moves
+    all of it: [D-state-place](verification/lib-home.exs.md#d-state-place)). A note: the bridge uses whatever `xipe start` it is given
 15. **One pass at a time, a new REPL per pass** ([D-one-pass-one-repl](verification/lib-repl-evaluator.exs.md#d-one-pass-one-repl)):
     an agent trying small changes waits for a start each time. Kept: it is what makes a row made again give the same value
 16. **Unclassified rows are not evaluated**: a node's `effect` is `unknown` until set → [D-mcp-effects](verification/lib-mcp-server.exs.md#d-mcp-effects) (the agent

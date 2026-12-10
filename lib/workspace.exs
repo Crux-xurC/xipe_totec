@@ -9,7 +9,7 @@ defmodule XipeTotec.Workspace do
   own files live.
 
   Every per-project file sits under the project's own
-  `tables/project/<id>_<name>/` directory (`ProjectRegistry`), never in
+  `project/<id>_<name>/` directory (`ProjectRegistry`), never in
   the target project and never CWD-relative:
 
     * `project.json` -- the registry's own match key (`ProjectRegistry`)
@@ -19,9 +19,9 @@ defmodule XipeTotec.Workspace do
   Each project has its own Book: scanning one project never touches
   another's nodes, rows or `effect/set` classifications.
 
-  The currently selected project is `tables/selection.json`'s `project`
-  field (an id), written only by `choose/3` -- machine-local and git-ignored
-  like the rest of `tables/`. `resolve/3` is what every
+  The currently selected project is `selection.json`'s `project`
+  field (an id), written only by `choose/3` -- machine-local, in the state
+  directory (`XipeTotec.Home`). `resolve/3` is what every
   other command goes through: an explicit `<dir>` must already be
   registered (`scan`/`eval` never register a project silently), and
   no `<dir>` means the running `xipe start` session's project if there is
@@ -29,7 +29,7 @@ defmodule XipeTotec.Workspace do
   `<dir>` beats a session, and a session beats the stored selection.
 
   `roots` (the last argument everywhere) is `%{registry: ..., info: ...}`,
-  defaulting to xipe_totec's own `tables/project/` and `info.json`, so
+  defaulting to xipe_totec's own `project/` and `info.json`, so
   tests can point both at a temp directory. The selection file is the
   registry's sibling (`selection_path/1`).
   """
@@ -42,8 +42,8 @@ defmodule XipeTotec.Workspace do
   @spec default_roots() :: roots()
   def default_roots,
     do: %{
-      registry: Path.expand("../tables/project", __DIR__),
-      info: Path.expand("../info.json", __DIR__),
+      registry: XipeTotec.Home.registry(),
+      info: XipeTotec.Home.info(),
       session: Session.default_path()
     }
 
@@ -129,7 +129,7 @@ defmodule XipeTotec.Workspace do
 
   @doc "Where the selected project's id is kept: `selection.json` beside the registry directory."
   @spec selection_path(roots()) :: Path.t()
-  def selection_path(roots), do: Path.join(Path.dirname(roots.registry), "selection.json")
+  def selection_path(roots), do: XipeTotec.Home.selection(roots.registry)
 
   @doc "The selected project's id, or `nil`."
   @spec selected(roots()) :: String.t() | nil

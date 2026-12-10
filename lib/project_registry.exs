@@ -1,6 +1,6 @@
 defmodule XipeTotec.ProjectRegistry do
   @moduledoc """
-  `tables/project/<id>_<name>/`: resolves an arbitrary
+  `project/<id>_<name>/`: resolves an arbitrary
   target-project path to a stable 3-digit `id`, and back. The directory's
   `<id>_<name>` suffix is for human legibility only, never the match key:
   two different paths can share a basename. The match key is
@@ -25,13 +25,12 @@ defmodule XipeTotec.ProjectRegistry do
   the path again under a new id either (crux, 2026-10-16).
   """
 
-  @default_root Path.expand("../tables/project", __DIR__)
 
   @type id :: String.t()
 
   @doc "Returns `path`'s existing id (after `Path.expand/1` normalization), or `nil` if no registered project matches."
   @spec find(String.t(), Path.t()) :: id() | nil | {:error, String.t()}
-  def find(path, root \\ @default_root) do
+  def find(path, root \\ XipeTotec.Home.registry()) do
     target = Path.expand(path)
     read = for {id, dir} <- entries(root), do: {id, dir, read_path(dir)}
 
@@ -49,7 +48,7 @@ defmodule XipeTotec.ProjectRegistry do
 
   @doc "The next id to assign: the highest existing id under `root` (default `0`, i.e. `\"000\"` is never assigned) + 1, zero-padded to 3 digits."
   @spec next_id(Path.t()) :: id()
-  def next_id(root \\ @default_root) do
+  def next_id(root \\ XipeTotec.Home.registry()) do
     max_id =
       case root |> entries() |> Enum.map(fn {id, _dir} -> String.to_integer(id) end) do
         [] -> 0
@@ -62,11 +61,11 @@ defmodule XipeTotec.ProjectRegistry do
   @doc """
   Idempotent find-or-create: returns `path`'s existing id if `find/2`
   already finds one, otherwise assigns the next id (`next_id/1`),
-  creates `tables/project/<id>_<basename>/`, and writes `project.json`
+  creates `project/<id>_<basename>/`, and writes `project.json`
   (`%{"path" => Path.expand(path)}`) into it before returning the new id.
   """
   @spec register(String.t(), Path.t()) :: id() | {:error, String.t()}
-  def register(path, root \\ @default_root) do
+  def register(path, root \\ XipeTotec.Home.registry()) do
     case find(path, root) do
       nil ->
         target = Path.expand(path)
@@ -86,9 +85,9 @@ defmodule XipeTotec.ProjectRegistry do
     end
   end
 
-  @doc "The reverse of `find/2`: `{dir, path}` for a registered `id` (`dir` being its `tables/project/<id>_<name>/` directory, `path` the target project's own absolute path from `project.json`), or `nil` if no such id is registered."
+  @doc "The reverse of `find/2`: `{dir, path}` for a registered `id` (`dir` being its `project/<id>_<name>/` directory, `path` the target project's own absolute path from `project.json`), or `nil` if no such id is registered."
   @spec lookup(id(), Path.t()) :: {Path.t(), String.t()} | nil | {:error, String.t()}
-  def lookup(id, root \\ @default_root) do
+  def lookup(id, root \\ XipeTotec.Home.registry()) do
     root
     |> entries()
     |> Enum.find_value(fn {entry_id, dir} ->
@@ -108,7 +107,7 @@ defmodule XipeTotec.ProjectRegistry do
   `find/2` names it). `project/list` and `xipe choice project` with no path read it.
   """
   @spec list(Path.t()) :: [%{id: id(), dir: Path.t(), path: String.t() | nil | {:error, String.t()}}]
-  def list(root \\ @default_root) do
+  def list(root \\ XipeTotec.Home.registry()) do
     root
     |> entries()
     |> Enum.sort()
@@ -129,9 +128,9 @@ defmodule XipeTotec.ProjectRegistry do
     "#{files} is not readable JSON (a hand edit?) -- fix it by hand: it holds {\"path\": \"<the project's directory>\"}"
   end
 
-  # `{id, dir}` for every `tables/project/<id>_<name>/` entry whose name
+  # `{id, dir}` for every `project/<id>_<name>/` entry whose name
   # starts with a 3-digit prefix (an unrelated stray directory under
-  # `tables/project/` is silently skipped rather than raising -- this
+  # `project/` is silently skipped rather than raising -- this
   # scan has no way to tell a foreign directory from a corrupt one, and
   # neither is this module's problem to fix).
   defp entries(root) do

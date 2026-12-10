@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/language/python.exs", __DIR__))
 
 defmodule PythonAdapterTest do

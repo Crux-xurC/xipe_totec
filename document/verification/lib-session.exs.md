@@ -1,6 +1,6 @@
 # `lib/session.exs`
 
-The record a running `xipe start` leaves: `tables/session.json` — its OS pid and start time, port, project, root, tezcatl's `/lsp` URL and
+The record a running `xipe start` leaves: `~/.local/state/xipe_totec/session.json` — its OS pid and start time, port, project, root, tezcatl's `/lsp` URL and
 file root. Written once it listens, removed on a normal stop. `owner/0` (pid + start time) is also what `passes/` and the Book's lock
 record.
 

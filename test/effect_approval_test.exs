@@ -2,6 +2,7 @@ ExUnit.start()
 # see test/run.sh
 System.put_env("XIPE_TOTEC_LSP", "off")
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/dispatch.exs", __DIR__))
 
 # D-effect-approval and D-mcp-effects: a person's class holds for the body

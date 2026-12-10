@@ -27,7 +27,7 @@ session and folds it with `Core.apply_results/3`. It takes the four computing mo
 caller is `Runner`, which picks them from the language the surface table names
 ([D-language-adapter](verification/lib-repl-language.exs.md#d-language-adapter)).
 
-## The layer deciding languages (`tables/`, `info.json`)
+## The layer deciding languages (the surface table, `info.json`)
 
 Apart from writing the computing modules, there is a layer deciding which language and build tool a project uses
 ([D-surface-table](verification/lib-surface_table.exs.md#d-surface-table)). A new language connects to it:

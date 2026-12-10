@@ -10,6 +10,7 @@ python? = System.find_executable("python3") != nil
 ExUnit.start(exclude: if(python?, do: [], else: [:python]))
 unless python?, do: IO.puts("repl_python_test: no `python3` on PATH -- every test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/python.exs", __DIR__))
 

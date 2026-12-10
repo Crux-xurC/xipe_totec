@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/scanner/go.exs", __DIR__))
 
 # Scanner.Go on a canned answer of scan.go (no Go needed); the real parse is in test/live/scan_map_test.exs

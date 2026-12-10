@@ -10,6 +10,7 @@ tools? = System.find_executable("dotnet") != nil and System.find_executable("cla
 ExUnit.start(exclude: if(tools?, do: [], else: [:c]), timeout: 300_000)
 unless tools?, do: IO.puts("repl_c_test: no `dotnet` or no `clang` on PATH -- every test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/c.exs", __DIR__))
 

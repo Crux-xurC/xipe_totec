@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/eval/field_drip/elixir.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/eval/result.exs", __DIR__))
 

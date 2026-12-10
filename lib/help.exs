@@ -39,7 +39,12 @@ defmodule XipeTotec.Help do
       Every command below that takes an optional <dir> acts on the selected project
       (`xipe choice project`) -- or, while `xipe start` runs, on the project it serves --
       when <dir> is omitted; a given <dir> must already be registered. Each project's
-      book lives in tables/project/<id>_<name>/book.jsonl.
+      book lives in project/<id>_<name>/book.jsonl.
+
+      Where: the projects in ~/.local/share/xipe_totec/project/, the selection, the
+      running session and the lines said in ~/.local/state/xipe_totec/ ($XDG_DATA_HOME,
+      $XDG_STATE_HOME; $XIPE_TOTEC_STATE_DIR puts all in one directory). A checkout's old
+      tables/ is used until `xipe migrate` moves it.
 
       In tezcatl's dialogue window a line is what follows `xipe` in a terminal (a
       leading `xipe` is allowed), and a line starting with a method name is a
@@ -54,7 +59,7 @@ defmodule XipeTotec.Help do
       window: false,
       detail: """
       register <path> if new (generating its surface table) and make it the selected
-      project (tables/selection.json). <id> (three digits, as the list shows it) selects
+      project (selection.json). <id> (three digits, as the list shows it) selects
       that registered project. With neither: the registered projects, one a line
       (id, path), the selected one marked *; also `xipe do project/list`
       """
@@ -66,7 +71,7 @@ defmodule XipeTotec.Help do
       window: false,
       detail: """
       regenerate <path>'s surface table (registering it if new) and save it to
-      tables/project/<id>_<name>/table -- each language's build tool is detected here --
+      project/<id>_<name>/table -- each language's build tool is detected here --
       and resolve its environment again (the marker of project_env.json at its root)
       """
     },
@@ -237,7 +242,7 @@ defmodule XipeTotec.Help do
       detail: """
       run the WebSocket (localhost) server over the project's book (default port
       4200, or $XIPE_TOTEC_PORT) and record it as the running session
-      (tables/session.json): while it runs, every other command without a <dir> acts on
+      (session.json): while it runs, every other command without a <dir> acts on
       its project instead of the selected one. An unregistered <dir> is registered (the
       selection is left alone). --lsp is tezcatl's /lsp relay URL and --fs-root the
       directory tezcatl's paths are relative to; both are optional
@@ -270,11 +275,24 @@ defmodule XipeTotec.Help do
       summary: "update xipe_totec's own info.json (languages, REPL adapters)",
       window: false,
       detail: """
-      re-scan xipe_totec's own adapter modules and update ./info.json: -l (--languages)
+      re-scan xipe_totec's own adapter modules and update info.json (written to the
+      state directory; the shipped one beside main.exs is read until then): -l (--languages)
       lib/repl/language/*.exs (names + extensions), -r (--repls)
       lib/repl/eval/scan/<transport>/*.exs, -a (--all) both. A file being present is not
       proof it works -- this only records what's there, run it after
       adding/removing an adapter module yourself.
+      """
+    },
+    %{
+      name: "migrate",
+      args: "",
+      summary: "move the projects and the selection from a checkout's old tables/ to their place",
+      window: false,
+      detail: """
+      once: tables/project/ to ~/.local/share/xipe_totec/project/, tables/selection.json and
+      logging_buffer.txt to ~/.local/state/xipe_totec/ (or $XIPE_TOTEC_STATE_DIR). Refused when
+      the new place already has projects or a `xipe start` is running. info.json stays
+      (it is shipped; `xipe refresh` writes the new place's)
       """
     }
   ]

@@ -1,6 +1,6 @@
 # `lib/store.exs`
 
-The Book on disk: append-only JSON Lines (`tables/project/<id>_<name>/book.jsonl`), one row a line tagged by `type`, the last line of a
+The Book on disk: append-only JSON Lines (`~/.local/share/xipe_totec/project/<id>_<name>/book.jsonl`), one row a line tagged by `type`, the last line of a
 `{type, id}` winning when folded. Writes hold a lock; the server catches up with what others appended; a failure is an answer, not an
 exception.
 

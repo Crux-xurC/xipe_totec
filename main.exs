@@ -1,3 +1,4 @@
+Code.require_file("lib/home.exs", __DIR__)
 Code.require_file("lib/id.exs", __DIR__)
 Code.require_file("lib/book.exs", __DIR__)
 Code.require_file("lib/store.exs", __DIR__)
@@ -38,6 +39,10 @@ defmodule XipeTotec.CLI do
   @all_tables [:sheets, :nodes, :calls, :links, :runs, :providers]
 
   def main(args) do
+    # the old place (a checkout's tables/), not moved yet: said once a command, on stderr
+    if XipeTotec.Home.mode() == :old and not match?(["migrate" | _], args),
+      do: IO.puts(:stderr, "xipe: using the old place #{XipeTotec.Home.old_dir()} -- `xipe migrate` moves it to ~/.local/share and ~/.local/state")
+
     # info.json is read all through a command: one that is not readable is
     # said here, once, before anything runs (refresh makes it again)
     unless match?([], args) or match?([c | _] when c in ["help", "version", "refresh"], args) do
@@ -71,8 +76,20 @@ defmodule XipeTotec.CLI do
       ["dialogue", "update" | rest] -> dialogue_update(rest)
       ["search" | rest] -> search(rest)
       ["refresh" | rest] -> refresh(rest)
+      ["migrate"] -> migrate()
       ["config" | rest] -> config(rest)
       [cmd | _] -> unknown(cmd)
+    end
+  end
+
+  # the old tables/ to the new place, once (XipeTotec.Home.migrate/1)
+  defp migrate do
+    case XipeTotec.Home.migrate(fn -> match?({:ok, _}, Session.read()) end) do
+      {:ok, moves} ->
+        for {from, to} <- moves, do: IO.puts("xipe migrate: #{from} -> #{to}")
+
+      {:error, message} ->
+        usage_error("xipe migrate: " <> message)
     end
   end
 
@@ -212,7 +229,7 @@ defmodule XipeTotec.CLI do
   end
 
   # The project a command acts on (XipeTotec.Workspace.resolve/2): the
-  # given <dir> if registered, else the selected project (tables/selection.json). Halts
+  # given <dir> if registered, else the selected project (selection.json). Halts
   # with the resolver's own message otherwise.
   defp project!(dir) do
     case Workspace.resolve(dir) do

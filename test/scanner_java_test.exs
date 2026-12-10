@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/scanner/java.exs", __DIR__))
 
 # Scanner.Java on a canned answer of scan.java (no JDK needed); the real parse is in test/live/repl_java_test.exs

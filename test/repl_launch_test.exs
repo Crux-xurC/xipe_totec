@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/launch.exs", __DIR__))
 
 defmodule ReplLaunchTest do

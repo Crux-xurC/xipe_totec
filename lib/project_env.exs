@@ -31,7 +31,7 @@ defmodule XipeTotec.ProjectEnv do
       `env.path` says (`ProjectConfig`). `nix develop` itself is never
       started, so the `shellHook` doesn't run
 
-  The answer is cached in `tables/project/<id>_<name>/env.json` with a hash
+  The answer is cached in `project/<id>_<name>/env.json` with a hash
   of the files in `watch` (xipe_totec's own key, default the marker;
   tezcatl reads the same shape and asks again only on `env reload`) and of
   the entry itself. Later uses compare the hash; a change is resolved again

@@ -2,6 +2,7 @@ ExUnit.start()
 # see test/run.sh
 System.put_env("XIPE_TOTEC_LSP", "off")
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/in_out.exs", __DIR__))
 Code.require_file(Path.expand("../lib/input.exs", __DIR__))
 Code.require_file(Path.expand("../lib/outcome_text.exs", __DIR__))

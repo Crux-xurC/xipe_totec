@@ -236,6 +236,7 @@ Without `<dir>`, the target is the project of the running `xipe start` session i
 | `xipe start [<dir>] [--port N] [--lsp <url>] [--fs-root <dir>]` | stay up as the WebSocket server (§6); `xipe serve` is another name |
 | `xipe config [<dir>] [key=value...]` | show or change the project's settings (§4.3) |
 | `xipe refresh -l\|-r\|-a` | update Xipe Totec's own `info.json` (§9) |
+| `xipe migrate` | once: move a checkout's old `tables/` to `~/.local/share/xipe_totec/` and `~/.local/state/xipe_totec/` (§8) |
 | `xipe help [<command>]` / `xipe version` | `help` is one command a line (`command: description  arguments`); with `<command>`, its description |
 
 If any command of a list fails, the exit code is 1.
@@ -291,7 +292,7 @@ eval/cancel  ok  pass 01M4R8F0… is being stopped (nothing of it is recorded)
 
 **Rows being evaluated cannot be changed.** While a pass runs, `row/update`, `row/set-result` and `row/remove` on its rows are refused as
 `row_in_pass` (try again when it ends), so a value is never written against arguments it was not computed from. The same from another
-terminal, whether the CLI or the server is evaluating (the running pass is a file in `tables/project/<id>_<name>/passes/`, and both look at it)
+terminal, whether the CLI or the server is evaluating (the running pass is a file in `~/.local/share/xipe_totec/project/<id>_<name>/passes/`, and both look at it)
 ([D-passes](verification/lib-passes.exs.md#d-passes)).
 
 ```
@@ -456,7 +457,7 @@ D-project-env): someone without Nix only rewrites or adds a line ([D-project-env
 ```
 
 The first entry whose `marker` file is at the target's root is used, and its `command` runs there. `iex` and a language server Xipe Totec starts
-itself (elixir-ls) run in the environment it gives. It is not run every time: taken out once, saved in `tables/project/<id>_<name>/env.json`,
+itself (elixir-ls) run in the environment it gives. It is not run every time: taken out once, saved in `~/.local/share/xipe_totec/project/<id>_<name>/env.json`,
 and used from then on. A language server through tezcatl's relay gets its environment the same way from tezcatl's `project_env.json`.
 
 - Two `format`s: `env` (`{"NAME": "value" | null}`; null removes the variable; direnv, mise, a script of your own; values as they are) and
@@ -651,7 +652,7 @@ $ xipe eval
   eval call 01M4R8BX…  timeout  compare=skipped
 $ xipe dialogue update
   1  /…/xipe_totec/defaults.json  (the defaults)
-  2  /…/tables/project/001_calc/project.json  (this project's settings)
+  2  /…/xipe_totec/project/001_calc/project.json  (this project's settings)
 file? (1-2)
 update> 1
 /…/defaults.json holds the defaults, which are every project's: the change is written to /…/001_calc/project.json
@@ -683,7 +684,7 @@ config/set  ok  eval.timeout=20000 (eval.timeout, /…/001_calc/project.json)
 - The call is shown and `y/n` awaited before writing. **A changed limit applies from the next pass** (not to a running one; stop it with
   `eval/cancel`)
 - File and key may be on the starting line (`xipe dialogue update 2 eval.timeout`); the value is always asked
-- The lines said are kept in `tables/logging_buffer.txt` (100 lines; one file for every project, CLI and server alike); answers to the window
+- The lines said are kept in `~/.local/state/xipe_totec/logging_buffer.txt` (100 lines; one file for every project, CLI and server alike); answers to the window
   are in it too ([D-log-buffer](verification/lib-log_buffer.exs.md#d-log-buffer))
 - `xipe config [key=value]` still works (one line, for scripts); its list gives what a value may be and where it came from
 
@@ -693,13 +694,13 @@ config/set  ok  eval.timeout=20000 (eval.timeout, /…/001_calc/project.json)
 
 ```
 $ xipe start --port 4200
-xipe start: ws://127.0.0.1:4200/  root=/home/user/work/calc  store=.../tables/project/001_calc/book.jsonl
+xipe start: ws://127.0.0.1:4200/  root=/home/user/work/calc  store=.../xipe_totec/project/001_calc/book.jsonl
 xipe start: lsp relay ws://127.0.0.1:4100/lsp  fs_root=-
 ```
 
 - Listens on `127.0.0.1` only; no authentication
 - The port is `--port`, else `$XIPE_TOTEC_PORT`, else 4200
-- While it runs, `tables/session.json` records it, and other CLI commands act on its project. A second start is refused. Stopped with
+- While it runs, `~/.local/state/xipe_totec/session.json` records it, and other CLI commands act on its project. A second start is refused. Stopped with
   SIGTERM, the record goes (a record left by `kill -9` or Ctrl-C is ignored)
 - Changes the CLI writes during the session are taken in by the server at its next request (writes to `book.jsonl` take turns under a lock);
   the CLI says that it writes `book.jsonl` directly ([D-store](verification/lib-store.exs.md#d-store))
@@ -741,7 +742,7 @@ way and does not interpret it ([D-input-line](verification/lib-serve_input.exs.m
   crashes with `undefined variable "hi"`. Write `'args=["hi"]'` (as when typing to a shell)
 - **One line is one `input`**. Lines sent one after another run at the same time (each in its own process). To use an earlier line's results
   (functions added by `scan`, a row from `row/add`, an evaluated value) in the next, wait for the answer, or join them with `--` on one line
-- Commands that need a terminal (`choice project`, `table generate`, `start`, `config`, `refresh`) are refused as `input_error`
+- Commands that need a terminal (`choice project`, `table generate`, `start`, `config`, `refresh`, `migrate`) are refused as `input_error`
   (`dialogue depends`, `dialogue do`, `dialogue rewrite`, `dialogue update` and `search` work from the window; settings from the window:
   `dialogue update` or `config/set`)
 - The answer's `dialogue.text` holds the same lines the CLI prints; for commands, `result.outcomes` also has each command's `method`, `ok`,
@@ -804,7 +805,10 @@ xipe eval                                # any number of times; see changes in c
 
 ## 8. Where the data is
 
-Everything is inside Xipe Totec's directory; nothing is written into the target project. `tables/` is per-machine data and not in git.
+Nothing is written into the target project nor into Xipe Totec's directory: the projects are under `~/.local/share/xipe_totec/`, the
+rest under `~/.local/state/xipe_totec/` (`$XDG_DATA_HOME`, `$XDG_STATE_HOME`; `XIPE_TOTEC_STATE_DIR=<dir>` puts all in one). A checkout's
+old `tables/` is used until `xipe migrate` moves it ([D-state-place](verification/lib-home.exs.md#d-state-place)). `info.json` as
+`xipe refresh` writes it is in the state directory too; the shipped one beside `main.exs` is read until then.
 
 | File | Content |
 |---|---|
@@ -812,14 +816,14 @@ Everything is inside Xipe Totec's directory; nothing is written into the target 
 | `pipelines.json` | the methods made of stages (normally not touched) |
 | `project_env.json` | how a target's environment is got (marker, command, format, watch; written as tezcatl's, §4.3) |
 | `defaults.json` (at Xipe Totec's root, in git) | the default settings: keys a project did not set come from here |
-| `tables/project/<id>_<name>/project.json` | the target project's absolute path (the match key) and its settings (§4.3) |
-| `tables/project/<id>_<name>/env.json` | the environment variables taken by `project_env.json`'s entry, which marker, and the hash (§4.3) |
-| `tables/project/<id>_<name>/table` | the file → language table (language, REPL, build tool); scanning and evaluation read it |
-| `tables/project/<id>_<name>/book.jsonl` | the Book: append-only JSON Lines; the last line of an id is its current value |
-| `tables/project/<id>_<name>/passes/` | the passes being evaluated (one file per language; removed when done; `eval/status`, rows in a pass cannot change) |
-| `tables/selection.json` | the chosen project (written by `xipe choice project`) |
-| `tables/session.json` | the record of a running `xipe start` |
-| `tables/logging_buffer.txt` | the lines Xipe Totec printed (100; one for every project; `dialogue update` reads it to offer files) |
+| `~/.local/share/xipe_totec/project/<id>_<name>/project.json` | the target project's absolute path (the match key) and its settings (§4.3) |
+| `~/.local/share/xipe_totec/project/<id>_<name>/env.json` | the environment variables taken by `project_env.json`'s entry, which marker, and the hash (§4.3) |
+| `~/.local/share/xipe_totec/project/<id>_<name>/table` | the file → language table (language, REPL, build tool); scanning and evaluation read it |
+| `~/.local/share/xipe_totec/project/<id>_<name>/book.jsonl` | the Book: append-only JSON Lines; the last line of an id is its current value |
+| `~/.local/share/xipe_totec/project/<id>_<name>/passes/` | the passes being evaluated (one file per language; removed when done; `eval/status`, rows in a pass cannot change) |
+| `~/.local/state/xipe_totec/selection.json` | the chosen project (written by `xipe choice project`) |
+| `~/.local/state/xipe_totec/session.json` | the record of a running `xipe start` |
+| `~/.local/state/xipe_totec/logging_buffer.txt` | the lines Xipe Totec printed (100; one for every project; `dialogue update` reads it to offer files) |
 
 `book.jsonl` is only appended to, never rewritten. A broken line (a crash while writing …) is skipped when loading
 ([D-store](verification/lib-store.exs.md#d-store)).

@@ -2,6 +2,7 @@ ExUnit.start()
 # see test/run.sh
 System.put_env("XIPE_TOTEC_LSP", "off")
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/records.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/source_sanitize.exs", __DIR__))
 

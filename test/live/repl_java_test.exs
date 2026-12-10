@@ -11,6 +11,7 @@ tools? = Enum.all?(~w(java javac mvn scala), &System.find_executable/1)
 ExUnit.start(exclude: if(tools?, do: [], else: [:java]), timeout: 300_000)
 unless tools?, do: IO.puts("repl_java_test: no java, javac, mvn or scala on PATH -- every test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/java.exs", __DIR__))
 

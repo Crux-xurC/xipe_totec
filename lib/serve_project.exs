@@ -155,7 +155,7 @@ defmodule XipeTotec.Serve.Project do
        store_pos: store_pos,
        root: root,
        project_id: Map.get(opts, :project_id),
-       # tables/project/<id>_<name>/: its saved surface table and
+       # project/<id>_<name>/: its saved surface table and
        # environment (ProjectEnv); nil -> generated per call, xipe's own env
        project_dir: Map.get(opts, :project_dir),
        # XipeTotec.LogBuffer's file: what `input` answers is added to it, and

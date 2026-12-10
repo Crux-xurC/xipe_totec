@@ -13,6 +13,7 @@ ExUnit.start(exclude: if(ocaml?, do: [], else: [:ocaml]) ++ if(dune?, do: [], el
 unless ocaml?, do: IO.puts("repl_ocaml_test: no `ocaml` on PATH -- every test excluded")
 unless dune?, do: IO.puts("repl_ocaml_test: no `dune` on PATH -- the dune test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/ocaml.exs", __DIR__))
 

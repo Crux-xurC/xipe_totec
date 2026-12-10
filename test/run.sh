@@ -21,6 +21,14 @@ fi
 # change what the suite sees (Scanner.Lsp's own tests use a fake transport)
 export XIPE_TOTEC_LSP=off
 
+# Xipe Totec's own data and state in a directory of the suite's own (XipeTotec.Home), never this
+# machine's ~/.local/share/xipe_totec, ~/.local/state/xipe_totec or a checkout's tables/
+if [ -z "${XIPE_TOTEC_STATE_DIR:-}" ]; then
+  XIPE_TOTEC_STATE_DIR="$(mktemp -d)"
+  export XIPE_TOTEC_STATE_DIR
+  trap 'rm -rf "$XIPE_TOTEC_STATE_DIR"' EXIT
+fi
+
 status=0
 for f in "${files[@]}"; do
   echo "=== $f ==="

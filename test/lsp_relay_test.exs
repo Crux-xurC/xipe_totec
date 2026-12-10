@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/lsp/transport/relay.exs", __DIR__))
 
 defmodule LspRelayTest.FakeLsp do

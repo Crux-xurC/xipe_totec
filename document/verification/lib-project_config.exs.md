@@ -1,6 +1,6 @@
 # `lib/project_config.exs`
 
-A project's own settings, in its `tables/project/<id>_<name>/project.json` beside the registry's `path`, over Xipe Totec's `defaults.json`
+A project's own settings, in its `~/.local/share/xipe_totec/project/<id>_<name>/project.json` beside the registry's `path`, over Xipe Totec's `defaults.json`
 and, under that, values built in: `env.path`, `env.refresh`, `eval.timeout`, `eval.boot_timeout`. Read and written by `xipe config`,
 `config/set` and `dialogue update`.
 

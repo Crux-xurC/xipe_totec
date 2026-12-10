@@ -57,7 +57,8 @@ one. C# and C are called from F# Interactive and Java from Scala's REPL, so thei
 - **No network of its own.** Build tools are started offline. **Scala and Java: build the project once yourself, online, before the
   first evaluation** — `sbt compile` or `scala-cli compile .` (`mvn compile` for Java) — or the build tool finds its cache empty and the
   rows fail with `Error downloading …`
-- **Its state lives in this directory** (`tables/`), not in your project
+- **Its state lives in `~/.local/share/xipe_totec/` and `~/.local/state/xipe_totec/`**, not in your project nor beside the code (a
+  checkout's old `tables/` is used until `xipe migrate` moves it)
 
 What is promised to work, and what happens outside it: [document/scope.md](document/scope.md).
 

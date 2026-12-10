@@ -101,7 +101,8 @@ and what replaced them.
 
 | Decision | What | Home | Source |
 |---|---|---|---|
-| D-workspace | per-project data lives in `tables/project/<id>_<name>/` (nothing is written into the target); a 3-digit ID, never reused, matched by `project.json`'s `path`; a project is chosen explicitly, never registered by another command | [`lib/workspace.exs`](lib-workspace.exs.md) | — |
+| D-workspace | per-project data lives in `~/.local/share/xipe_totec/project/<id>_<name>/` (nothing is written into the target); a 3-digit ID, never reused, matched by `project.json`'s `path`; a project is chosen explicitly, never registered by another command | [`lib/workspace.exs`](lib-workspace.exs.md) | — |
+| D-state-place | what Xipe Totec writes is outside its own directory: projects in `$XDG_DATA_HOME/xipe_totec/project/`, the selection, session, lines said and a refreshed `info.json` in `$XDG_STATE_HOME/xipe_totec/` (`XIPE_TOTEC_STATE_DIR`: all in one); a checkout's old `tables/` used until `xipe migrate` moves it | [`lib/home.exs`](lib-home.exs.md) | — |
 | D-surface-table | the file → language/REPL/build tool table is made again whole (no diffs); languages declare their extensions, and only `xipe refresh` puts them into `info.json`; an extension two languages claim gets no language | [`lib/surface_table.exs`](lib-surface_table.exs.md) | — |
 | D-project-env | a project's environment is got by the command `project_env.json` declares for the marker at its root (`env` or `nix` format, as tezcatl's D-project-env), cached with a hash of its watched files | [`lib/project_env.exs`](lib-project_env.exs.md) | 0bb3e88 |
 | D-project-config | per-project settings in `project.json` over `defaults.json` (`env.path`, `env.refresh`, `eval.timeout`, `eval.boot_timeout`, `eval.wrap`); read at the start of a pass; a default is never rewritten from a dialogue | [`lib/project_config.exs`](lib-project_config.exs.md) | 901166d, 44b4c9c |

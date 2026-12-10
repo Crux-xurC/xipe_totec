@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/id.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/book.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/core.exs", __DIR__))

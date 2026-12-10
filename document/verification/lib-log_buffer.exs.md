@@ -1,6 +1,6 @@
 # `lib/log_buffer.exs`
 
-What Xipe Totec said lately, as a file: `tables/logging_buffer.txt`, the last 100 lines, one file for every project and for CLI and
+What Xipe Totec said lately, as a file: `~/.local/state/xipe_totec/logging_buffer.txt`, the last 100 lines, one file for every project and for CLI and
 server alike. `recent_files/2` reads back the files the lines named.
 
 **Decisions homed here**: [D-log-buffer](#d-log-buffer)
@@ -14,7 +14,7 @@ server alike. `recent_files/2` reads back the files the lines named.
 
 - Every line a command prints (results, a dialogue's text, answers to the window) is appended; past 100 lines the oldest go
 - **A line names a file by putting its path last inside parentheses**, as a pass's limits line does —
-  `eval: limit 5s per row (eval.timeout, /…/tables/project/001_calc/project.json)`. Only a path (with a `/`) ending in `.json` counts
+  `eval: limit 5s per row (eval.timeout, /…/xipe_totec/project/001_calc/project.json)`. Only a path (with a `/`) ending in `.json` counts
 - `dialogue update` offers the latest five distinct files, numbered
 - **Best effort**: a line lost to two writers at once, or a file that cannot be written, never fails the command that spoke; with `nil`
   for the file nothing is written or read

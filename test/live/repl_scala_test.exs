@@ -16,6 +16,7 @@ tools? = Enum.all?(~w(sbt scala-cli scala), &System.find_executable/1)
 ExUnit.start(exclude: if(tools?, do: [], else: [:scala]), timeout: 600_000)
 unless tools?, do: IO.puts("repl_scala_test: no sbt, scala-cli or scala on PATH -- every test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/scala.exs", __DIR__))
 

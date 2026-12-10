@@ -1,7 +1,7 @@
 defmodule XipeTotec.ProjectConfig do
   @moduledoc """
   A project's own settings, kept in its
-  `tables/project/<id>_<name>/project.json` next to the registry's match
+  `project/<id>_<name>/project.json` next to the registry's match
   key `path` (`ProjectRegistry` reads only that key). Settings are per
   project only. A key a project hasn't set has the default: xipe_totec's
   own `defaults.json` (what every project starts from), and under that the

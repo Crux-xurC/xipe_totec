@@ -16,6 +16,7 @@ unless ghci?, do: IO.puts("repl_haskell_test: no `ghci` on PATH -- every test ex
 unless cabal?, do: IO.puts("repl_haskell_test: no `cabal` on PATH -- the cabal test excluded")
 unless stack?, do: IO.puts("repl_haskell_test: no `stack` on PATH -- the stack test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/haskell.exs", __DIR__))
 

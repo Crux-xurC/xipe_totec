@@ -2,6 +2,7 @@
 # scanner over clang's JSON written by hand. The live check is test/live/repl_c_test.exs.
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/language/c.exs", __DIR__))
 
 defmodule CAdapterTest do

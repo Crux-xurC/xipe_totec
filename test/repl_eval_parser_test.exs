@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/eval/parser.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/eval/scan/direct/iex.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/eval/field_drip.exs", __DIR__))

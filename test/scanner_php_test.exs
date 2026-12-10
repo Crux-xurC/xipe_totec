@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/scanner/php.exs", __DIR__))
 
 # Scanner.Php's name resolution (no PHP needed); the real parse is in test/live/scan_map_test.exs

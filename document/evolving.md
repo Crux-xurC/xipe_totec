@@ -415,7 +415,7 @@ One language at a time; checks recorded before code.
    checked, limits)
 6. New decisions get a `D-…` name and a record; `scope.md`'s language row is updated, and this document's §3
 7. A new declaration takes effect after `xipe refresh -l`; registering is part of the work
-8. Try it on a project not written for it, on a copy of Xipe Totec with its own `tables/` (a running `xipe start` makes the CLI use
+8. Try it on a project not written for it, with `XIPE_TOTEC_STATE_DIR` set to a directory of its own (a running `xipe start` makes the CLI use
    its project, whatever `xipe choice project` chose)
 
 ## 8. Left to the users

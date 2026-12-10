@@ -76,7 +76,7 @@ defmodule XipeTotec.Runner do
   detecting it from `root`'s surface table (tests: `:info` replaces
   info.json and `:language_modules` maps a language name to its module),
   and `:project_dir` (the
-  project's `tables/project/<id>_<name>/`): `"scan/run"` and `"eval"` read
+  project's `project/<id>_<name>/`): `"scan/run"` and `"eval"` read
   its saved surface table (`SurfaceTable.rows/3`) instead of generating one
   on every call, and start the project's tools in its environment
   (`ProjectEnv`). An `"eval"` result then carries that environment's

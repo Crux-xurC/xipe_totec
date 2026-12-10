@@ -2,6 +2,7 @@
 # calls they make (outputs). The evaluation itself is C's (test/live/repl_c_test.exs).
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/repl/language/llvm_ir.exs", __DIR__))
 
 defmodule LlvmIrAdapterTest do

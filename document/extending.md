@@ -18,8 +18,8 @@ Have the AI read this document first, and hold it to three things:
 1. **Check the real REPL before implementing** (§2.2). A REPL's behaviour written from knowledge is wrong. For OCaml, "loading the
    compiler libraries makes type errors unreadable", and for Haskell, "`-fdefer-type-errors` works only on `let` bindings", were found only
    by checking; written from knowledge, neither would have worked
-2. **Do not touch the real environment**. Xipe Totec keeps its state (`tables/`, `info.json`) relative to `__DIR__`, and environment
-   variables cannot move it. To try something, copy `lib/`, `main.exs`, `info.json`, `pipelines.json`, `defaults.json` and
+2. **Do not touch the real environment**. Xipe Totec keeps its state in `~/.local/share/xipe_totec/` and `~/.local/state/xipe_totec/`
+   ([D-state-place](verification/lib-home.exs.md#d-state-place)); `XIPE_TOTEC_STATE_DIR=<a work directory>` moves all of it. To try something, copy `lib/`, `main.exs`, `info.json`, `pipelines.json`, `defaults.json` and
    `project_env.json` to a work directory, copy a fixture (`test/fixtures/calc_sample/`) as the target, and run the copy:
    `XIPE_TOTEC_LSP=off elixir main.exs choice project <the copied target>`, then `scan`, `do …`, `eval …`. Pass embody with
    `XIPE_TOTEC_EMBODY_DIR`
@@ -207,7 +207,7 @@ started", "Ideas withdrawn").
 | A dialogue over several turns | `lib/dialogue/<name>.exs` (the `Dialogue` behaviour) + registered in `InOut.programs/0` | The CLI (write its entrance yourself), the WebSocket, the window |
 | A table to look at, a column rewritable by hand | one table in `lib/tables.exs`'s `all/0` (name, mark, columns, how rows are read), or one line in `writes` (the method that writes that column) | `search`'s turns, `roster`, `dialogue rewrite` (how the value is asked comes from that method's `params`) |
 | A per-project setting | `@keys` in `lib/project_config.exs` (choices, or a number with a range) and `@builtin`; the default in `defaults.json` | The list and checks of `xipe config`, `config/set`, `dialogue update`. Users read it with `ProjectConfig.load/1` |
-| A file to point a person at | write the file's path last inside the parentheses of a printed line (`(eval.timeout, /…/project.json)`) | It stays in `tables/logging_buffer.txt`, and `dialogue update` offers it by number (`.json` only) |
+| A file to point a person at | write the file's path last inside the parentheses of a printed line (`(eval.timeout, /…/project.json)`) | It stays in `~/.local/state/xipe_totec/logging_buffer.txt`, and `dialogue update` offers it by number (`.json` only) |
 | CLI only (does not touch the Book) | `main/1` in `main.exs`, and the table in `lib/help.exs` | — |
 
 ### 3.2 Behaviour asked

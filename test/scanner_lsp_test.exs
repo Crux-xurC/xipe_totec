@@ -1,5 +1,6 @@
 ExUnit.start()
 
+Code.require_file(Path.expand("../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../lib/project.exs", __DIR__))
 Code.require_file(Path.expand("../lib/scanner/lsp/elixir.exs", __DIR__))
 

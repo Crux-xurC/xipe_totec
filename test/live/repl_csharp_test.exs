@@ -10,6 +10,7 @@ dotnet? = System.find_executable("dotnet") != nil
 ExUnit.start(exclude: if(dotnet?, do: [], else: [:dotnet]), timeout: 300_000)
 unless dotnet?, do: IO.puts("repl_csharp_test: no `dotnet` on PATH -- every test excluded")
 
+Code.require_file(Path.expand("../../lib/home.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/evaluator.exs", __DIR__))
 Code.require_file(Path.expand("../../lib/repl/language/csharp.exs", __DIR__))
 

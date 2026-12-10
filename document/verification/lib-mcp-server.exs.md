@@ -23,7 +23,7 @@ edited, rescanned, `changed`, not evaluated.
 ## D-mcp-bridge — a separate stdio process, a client of `xipe start`
 
 **Decided** 2026-11-21 (crux); **built** 2026-11-21: `xipe mcp` (`lib/mcp/server.exs`, `lib/mcp/upstream.exs`). The server is found by
-`--port` or the live session (`tables/session.json`) when a call needs it, so `xipe start` may come later; each connection sends
+`--port` or the live session (`~/.local/state/xipe_totec/session.json`) when a call needs it, so `xipe start` may come later; each connection sends
 `initialize` first, as every client of `Serve.Socket` does. Standard output is taken once for MCP; every other process and the logger
 write to standard error. Tool calls run in tasks of their own (a long `evaluate` does not hold `ping`); input ending waits for them.
 
