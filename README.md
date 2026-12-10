@@ -80,6 +80,9 @@ xipe do row/add node=<id> args=[2,3] -- effect/set id=<id> effect=pure -- eval '
                                                        # a row, its class, evaluated: 5
 ```
 
+As a package: `nix profile add github:Crux-xurC/xipe_totec` gives `xipe` from the read-only store, with `XIPE_TOTEC_EMBODY_DIR`
+naming your embody checkout ([D-state-place](document/verification/lib-home.exs.md#d-state-place)).
+
 Without Nix: [tezcatlipoca](https://github.com/Crux-xurC/tezcatlipoca) (a tarball with tezcatl, Xipe Totec and the rest), or
 [xipe_totec_without_nix](https://github.com/Crux-xurC/xipe_totec_without_nix) (this repository as a Mix project).
 

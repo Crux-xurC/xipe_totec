@@ -1,3 +1,13 @@
+# the person's PATH back (the package's bin/xipe keeps it in XIPE_TOTEC_USER_PATH): elixir's and erl's
+# start scripts put Erlang's directories first, and a project's REPL must get the person's PATH, with the
+# project's own Elixir (D-state-place)
+case System.get_env("XIPE_TOTEC_USER_PATH") do
+  p when is_binary(p) and p != "" -> System.put_env("PATH", p)
+  _ -> :ok
+end
+
+System.delete_env("XIPE_TOTEC_USER_PATH")
+
 Code.require_file("lib/home.exs", __DIR__)
 Code.require_file("lib/id.exs", __DIR__)
 Code.require_file("lib/book.exs", __DIR__)

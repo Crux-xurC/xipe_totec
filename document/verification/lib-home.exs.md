@@ -37,6 +37,19 @@ a read-only place (a Nix store path, through mict). Before, everything was in th
 - The Elixir that runs Xipe Totec comes with a package; the one a project's REPL uses is the project's own, from the person's `PATH`
   — a package must not put its Elixir first on the `PATH` it hands to the REPLs
 
+**The package** (`nix build`, `packages.default`: `bin/xipe`, 2026-12-10): the tracked files under `share/xipe_totec/` in the store.
+embody is not in it (`XIPE_TOTEC_EMBODY_DIR`). Checked from the store with a bare `PATH`: `choice project`, `scan`, `do`, `eval` on a
+copy of the fixture, its state in `XIPE_TOTEC_STATE_DIR`; a row of the target returning `System.get_env("PATH")` gave the `PATH` given
+(after its own Elixir's prefix), and `ERL_LIBS` unset.
+
+**Only the Nix build does this** (the 2026-12-02 rule: a difference the Nix and the Nix-free version do not share is written down):
+
+- The Hex packages (cowboy, gun, erlexec …) are given as `-pa` (one per `ebin` directory), not as `ERL_LIBS` as the dev shell does: a
+  project's REPL would inherit `ERL_LIBS` and see them
+- `bin/xipe` keeps the `PATH` it was given in `XIPE_TOTEC_USER_PATH` and `main.exs` puts it back first thing: `elixir`'s and `erl`'s
+  start scripts put the package's Erlang in front, and a REPL would then start with the package's Elixir rather than the project's
+- A REPL is started under systemd (`systemd-run --user`), which needs `XDG_RUNTIME_DIR` (a login has it)
+
 **Not chosen**: a writable copy of Xipe Totec to run from (the course of 2026-12-01); moving `tables/` without being asked, at the first
 start (a person's data moved by surprise; and two places at once if the move is cut); everything under `$XDG_DATA_HOME` (the session and
 the lines said are state, not data to keep).
